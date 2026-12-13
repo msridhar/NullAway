@@ -1,0 +1,108 @@
+name: Approve Renovate automerge update
+# Forking Renovate opens its PRs from renovate-bot/apache-_-nullaway, and its token cannot turn on
+# auto-merge or approve a PR here. Once Continuous integration passes the CI gate for such a PR, this
+# workflow turns on auto-merge and approves the tested commit, but only when Renovate's own
+# configuration section in the PR description says "Automerge: Enabled". renovate.json decides that
+# per update, and its prBodyTemplate puts the section first, between two markers, so text from
+# upstream release notes cannot stand in for it. The merge queue then runs the required checks again.
+# See INFRA-28749.
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] the job checks out nothing and runs no PR code
+    workflows: [Continuous integration]
+    types: [completed]
+permissions: {}
+jobs:
+  approve:
+    name: Approve and enable auto-merge
+    # Forking Renovate opens these PRs in apache/nullaway only, so a fork has nothing to approve.
+    if: github.repository == 'apache/nullaway' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check Renovate's automerge decision, approve, and enable auto-merge
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          FORK_ID: ${{ github.event.workflow_run.head_repository.id }}
+        with:
+          script: |
+            // The numeric IDs of the renovate-bot account and of its fork of this repository.
+            const RENOVATE_USER_ID = 25180681;
+            const RENOVATE_FORK_ID = 1494625809;
+            const CONFIG_START = '<!-- renovate-config -->';
+            const CONFIG_END = '<!-- end-renovate-config -->';
+            const AUTOMERGE_PREFIX = '🚦 **Automerge**:';
+
+            const sha = process.env.HEAD_SHA;
+            const forkId = Number(process.env.FORK_ID);
+            if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error(`Unexpected head SHA: ${sha}`);
+
+            // The whole workflow may fail while the CI gate passes: test-with-error-prone-snapshot
+            // is deliberately outside the gate.
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun,
+              { ...context.repo, run_id: Number(process.env.RUN_ID), per_page: 100 });
+            const gate = jobs.filter(job => job.name === 'CI gate');
+            if (gate.length !== 1 || gate[0].conclusion !== 'success') {
+              core.info(`CI gate concluded ${gate.map(job => job.conclusion).join(', ') || 'missing'} in run ${process.env.RUN_ID}; nothing to do.`);
+              return;
+            }
+
+            const prs = await github.paginate(github.rest.pulls.list,
+              { ...context.repo, state: 'open', base: 'master', per_page: 100 });
+            const eligible = prs.filter(pr =>
+              pr.head.sha === sha && pr.head.repo?.id === forkId &&
+              pr.user.id === RENOVATE_USER_ID && pr.head.repo.id === RENOVATE_FORK_ID && !pr.draft);
+            if (eligible.length !== 1) {
+              core.info(`No eligible Forking Renovate PR at ${sha}.`);
+              return;
+            }
+            const pr = eligible[0];
+
+            const { node } = await github.graphql(`
+              query($id: ID!) { node(id: $id) { ... on PullRequest {
+                body editor { login } headRefOid commits(first: 1) {
+                  totalCount nodes { commit { signature { isValid } committer { user { login } } } }
+                }
+              } } }`, { id: pr.node_id });
+
+            // Renovate's configuration section opens the description, and the end marker occurs
+            // exactly once, so release notes further down cannot supply an Automerge line.
+            const parts = node.body.split(CONFIG_END);
+            const section = node.body.startsWith(CONFIG_START) && parts.length === 2 ? parts[0] : null;
+            const automergeLines = (section ?? '').split('\n')
+              .map(line => line.replace(/\r$/, ''))
+              .filter(line => line.startsWith(AUTOMERGE_PREFIX));
+            const commit = node.commits.nodes[0]?.commit;
+
+            const checks = [
+              ['the PR head is the tested commit', node.headRefOid === sha],
+              ['renovate-bot last edited the description', node.editor == null || node.editor.login === 'renovate-bot'],
+              ['the description opens with one Renovate configuration section', section !== null],
+              ['the section says "Automerge: Enabled."', automergeLines.length === 1 && automergeLines[0] === `${AUTOMERGE_PREFIX} Enabled.`],
+              ['the PR has one commit', node.commits.totalCount === 1],
+              ['the commit has a valid signature', commit?.signature?.isValid === true],
+              ['renovate-bot committed it', commit?.committer?.user?.login === 'renovate-bot'],
+            ];
+            for (const [name, ok] of checks) core.info(`${ok ? 'pass' : 'FAIL'}: ${name}`);
+            const failed = checks.filter(([, ok]) => !ok).map(([name]) => name);
+            if (failed.length > 0) {
+              core.notice(`Leaving PR #${pr.number} for review. Failed: ${failed.join('; ')}.`);
+              return;
+            }
+
+            await github.graphql(`
+              mutation($id: ID!, $sha: GitObjectID!) {
+                enablePullRequestAutoMerge(input: {pullRequestId: $id, expectedHeadOid: $sha, mergeMethod: SQUASH}) {
+                  pullRequest { number }
+                }
+              }`, { id: pr.node_id, sha });
+            await github.rest.pulls.createReview({
+              ...context.repo, pull_number: pr.number, event: 'APPROVE', commit_id: sha,
+              body: `Continuous integration passed the CI gate for the Renovate update at ${sha}, and Renovate marked it for automerge.`,
+            });
+            core.notice(`Approved PR #${pr.number} at ${sha} and enabled auto-merge.`);
