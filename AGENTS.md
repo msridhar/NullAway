@@ -72,6 +72,22 @@ exponential growth, a count of the repeated work otherwise; a fix for a cycle ge
 without it. A new cache or cycle guard also needs a test that shows it hits, because javac and capture conversion create
 new `Type` objects for the same type and `TreePath` has no `equals`.
 
+# JSpecify mode
+
+When a change, a test, or a review finding depends on JSpecify-mode semantics, consult the
+[JSpecify specification](https://jspecify.dev/docs/spec/) or `docs/docs/spec.md` in a checkout of `jspecify/jspecify`.
+The spec takes precedence over the Javadoc of NullAway options and over existing behavior.
+
+NullAway targets the spec's some-world rules for `UNSPECIFIED` (#2177).  Missing checks for unmarked code are gaps that
+#2177 tracks.  Apply the spec to explicit `@Nullable` and `@NonNull` annotations in unmarked code, including nested
+ones.  JSpecify mode always enables `AcknowledgeRestrictiveAnnotations`.
+
+NullAway deliberately differs from the spec for `Void`: callers may pass `null` for a `Void` parameter, and a method
+that returns `Void` may return `null`.
+
+NullAway configuration, such as `AnnotatedPackages` and library models, can decide which code is marked and the nullness
+of library types; that configuration lies outside the spec.
+
 # Coding style
 
 Do not add top-level `@Nullable` annotations on local variables.  NullAway infers the nullability of local variables and

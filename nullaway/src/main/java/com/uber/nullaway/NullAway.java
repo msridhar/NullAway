@@ -1456,9 +1456,10 @@ public class NullAway extends BugChecker
       return;
     }
     // Check generic type arguments for returned expression here, since we need to check the type
-    // arguments regardless of the top-level nullability of the return type.  Type arguments of an
-    // unannotated method's return type are unspecified, so they are not compared, just as the
-    // arguments of a call to an unannotated method are not checked
+    // arguments regardless of the top-level nullability of the return type.  The type arguments of
+    // an unannotated method's return type are not compared, just as the arguments of a call to an
+    // unannotated method are not checked.  This also skips explicit annotations on those type
+    // arguments, although the JSpecify spec gives them meaning (#2177).
     if (!codeAnnotationInfo.isSymbolUnannotated(methodSymbol, config, handler)) {
       genericsChecks.checkTypeParameterNullnessForFunctionReturnType(retExpr, methodSymbol, state);
     }
