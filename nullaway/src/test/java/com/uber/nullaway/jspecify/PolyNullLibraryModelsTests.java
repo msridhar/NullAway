@@ -963,6 +963,40 @@ public class PolyNullLibraryModelsTests extends NullAwayTestsBase {
   }
 
   @Test
+  public void optionalFallbackThroughInferredLambdaParameter() {
+    makeHelper()
+        .addSourceLines(
+            "Test.java",
+            """
+            import java.util.Optional;
+            import java.util.function.Function;
+            import org.jspecify.annotations.NullMarked;
+            import org.jspecify.annotations.Nullable;
+            @NullMarked class Test {
+              static <T extends @Nullable Object> void consume(T value, Function<T, @Nullable Object> use) {
+                use.apply(value);
+              }
+              void nullableFallback(@Nullable String seed, Optional<String> optional) {
+                consume(seed, supplied -> {
+                  var result = optional.orElseGet(() -> supplied);
+                  // BUG: Diagnostic contains: dereferenced expression 'result' is @Nullable
+                  result.length();
+                  return result;
+                });
+              }
+              void nonNullFallback(String seed, Optional<String> optional) {
+                consume(seed, supplied -> {
+                  var result = optional.orElseGet(() -> supplied);
+                  result.length();
+                  return result;
+                });
+              }
+            }
+            """)
+        .doTest();
+  }
+
+  @Test
   public void nestedPolyNullResultAffectsOuterInference() {
     makeHelper()
         .addSourceLines(

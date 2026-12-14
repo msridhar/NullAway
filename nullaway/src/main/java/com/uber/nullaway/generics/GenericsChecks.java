@@ -4146,7 +4146,7 @@ public final class GenericsChecks {
           solver.solve();
       Nullness resolved =
           PolyNullInference.resolveContext(invocationTree, inferenceContext, solution);
-      if (!calledFromDataflow) {
+      if (okToCacheInferenceResult(calledFromDataflow)) {
         separatelyInferredPolyNullness.put(invocationTree, resolved);
       }
       return resolved;
