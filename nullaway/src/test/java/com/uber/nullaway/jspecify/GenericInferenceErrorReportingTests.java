@@ -565,6 +565,44 @@ public class GenericInferenceErrorReportingTests extends NullAwayTestsBase {
     assertThat(compileAndReportDiagnostics(List.of(uncheckedSource))).isEmpty();
   }
 
+  @Test
+  public void boundReferenceQualifierUsesCompletedLoopDataflow() {
+    makeHelper()
+        .addSourceLines(
+            "Test.java",
+            """
+            package com.uber;
+            import java.util.function.Supplier;
+            import org.jspecify.annotations.NullMarked;
+            import org.jspecify.annotations.Nullable;
+            @NullMarked class Test {
+              static class Box<T extends @Nullable Object> {
+                T get() { throw new AssertionError(); }
+              }
+              static <T extends @Nullable Object> Box<T> box(T value) { return new Box<>(); }
+              static <T extends @Nullable Object> T from(Supplier<T> supplier) {
+                return supplier.get();
+              }
+              void nullableAfterBackEdge(boolean again) {
+                String value = "initial";
+                while (again) {
+                  // BUG: Diagnostic contains: dereferenced expression 'from(box(value)::get)' is @Nullable
+                  from(box(value)::get).length();
+                  value = null;
+                }
+              }
+              void nonNullAfterBackEdge(boolean again) {
+                String value = "initial";
+                while (again) {
+                  from(box(value)::get).length();
+                  value = "again";
+                }
+              }
+            }
+            """)
+        .doTest();
+  }
+
   private List<String> compileAndReportDiagnostics(List<JavaFileObject> sources) {
     return compileAndReportDiagnostics(
         sources,
