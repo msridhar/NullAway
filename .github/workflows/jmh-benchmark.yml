@@ -10,8 +10,8 @@ concurrency: all
 
 jobs:
   benchmarking:
-    # Only run this job if the label is 'run-benchmarks' and the PR in on the uber/NullAway repository
-    if: github.event.label.name == 'run-benchmarks' && github.repository == 'uber/NullAway'
+    # Run this job when the 'run-benchmarks' label is added to a PR in apache/nullaway.
+    if: github.event.label.name == 'run-benchmarks' && github.repository == 'apache/nullaway'
     runs-on: ubuntu-latest 
     permissions:
       contents: read

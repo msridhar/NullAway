@@ -56,14 +56,14 @@ bash "$SCRIPT_DIR/gcloud_ssh.sh" "export BENCHMARK_DIR='$REMOTE_DIR' PR_HEAD_SHA
 
 # Copying the benchmark results from GCCE back to the Github runner for the PR branch
 gcloud compute scp \
-  "$USER@$INSTANCE:$REMOTE_DIR/pr/NullAway/jmh/build/results/jmh/results.txt" \
+  "$USER@$INSTANCE:$REMOTE_DIR/pr/nullaway/jmh/build/results/jmh/results.txt" \
   ./pr_text.txt \
   --project="$PROJECT_ID" \
   --zone="$ZONE"
 
 # Copying the benchmark results from GCCE back to the Github runner for the main branch
 gcloud compute scp \
-  "$USER@$INSTANCE:$REMOTE_DIR/main/NullAway/jmh/build/results/jmh/results.txt" \
+  "$USER@$INSTANCE:$REMOTE_DIR/main/nullaway/jmh/build/results/jmh/results.txt" \
   ./main_text.txt \
   --project="$PROJECT_ID" \
   --zone="$ZONE"

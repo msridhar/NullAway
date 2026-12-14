@@ -9,8 +9,8 @@ set -euxo pipefail
 cd -- "$BENCHMARK_DIR"
 mkdir -- pr
 cd -- pr
-git clone --no-checkout "https://github.com/$REPO_NAME.git" NullAway
-git -C NullAway checkout --detach "$PR_HEAD_SHA"
-cd -- NullAway
+git clone --no-checkout "https://github.com/$REPO_NAME.git" nullaway
+git -C nullaway checkout --detach "$PR_HEAD_SHA"
+cd -- nullaway
 
 ./gradlew jmh --no-daemon
