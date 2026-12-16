@@ -38,6 +38,7 @@ import com.sun.source.tree.Tree;
 import com.sun.source.util.TreePath;
 import com.sun.source.util.TreeScanner;
 import com.sun.tools.javac.code.Symbol;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.BiPredicate;
@@ -154,6 +155,6 @@ public class ExpressionToSymbolScanner
     if (inquiry.test(stateForTree(state, node.getFalseExpression()), node.getFalseExpression())) {
       symbols.addAll(node.getFalseExpression().accept(this, inquiry));
     }
-    return symbols;
+    return Collections.unmodifiableSet(symbols);
   }
 }
