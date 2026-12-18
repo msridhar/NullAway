@@ -1,7 +1,7 @@
 name: Approve Renovate automerge update
 # Forking Renovate opens its PRs from renovate-bot/apache-_-nullaway, and its token cannot turn on
 # auto-merge or approve a PR here. Once Continuous integration passes the CI gate for such a PR, this
-# workflow turns on auto-merge and approves the tested commit, but only when Renovate's own
+# workflow approves the tested commit and turns on auto-merge, but only when Renovate's own
 # configuration section in the PR description says "Automerge: Enabled". renovate.json decides that
 # per update, and its prBodyTemplate puts the section first, between two markers, so text from
 # upstream release notes cannot stand in for it. The merge queue then runs the required checks again.
@@ -95,14 +95,16 @@ jobs:
               return;
             }
 
+            // Approve first. With auto-merge already on, GitHub did not add #2262 to the merge queue
+            // when this workflow approved it, although every required check had passed.
+            await github.rest.pulls.createReview({
+              ...context.repo, pull_number: pr.number, event: 'APPROVE', commit_id: sha,
+              body: `Continuous integration passed the CI gate for the Renovate update at ${sha}, and Renovate marked it for automerge.`,
+            });
             await github.graphql(`
               mutation($id: ID!, $sha: GitObjectID!) {
                 enablePullRequestAutoMerge(input: {pullRequestId: $id, expectedHeadOid: $sha, mergeMethod: SQUASH}) {
                   pullRequest { number }
                 }
               }`, { id: pr.node_id, sha });
-            await github.rest.pulls.createReview({
-              ...context.repo, pull_number: pr.number, event: 'APPROVE', commit_id: sha,
-              body: `Continuous integration passed the CI gate for the Renovate update at ${sha}, and Renovate marked it for automerge.`,
-            });
             core.notice(`Approved PR #${pr.number} at ${sha} and enabled auto-merge.`);
