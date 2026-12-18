@@ -1,10 +1,13 @@
 name: Continuous integration
 on:
-  merge_group:
   pull_request:
+  # The merge queue tests each entry on a gh-readonly-queue/master/... branch that it pushes as
+  # github-merge-queue[bot], and that push starts this workflow. A merge_group event starts no workflow
+  # when GITHUB_TOKEN put the PR in the queue, as renovate-automerge does.
   push:
     branches:
       - master
+      - gh-readonly-queue/master/**
 # Cancel in-progress runs for pull requests, but not for master branch pushes or merge queue
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}

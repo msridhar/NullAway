@@ -1,14 +1,18 @@
 name: Validate Renovate config
 # There is deliberately no paths filter: a workflow that filters itself out reports no status, and
 # a status that is sometimes absent cannot be a required check. The job runs on every pull request,
-# every merge queue entry and every push to master, and skips the validation step on a pull request
-# or a queue entry that changed neither renovate.json nor this workflow.
+# every merge queue entry and every push to master. It skips the validation step on a pull request
+# that changed neither renovate.json nor this workflow, and on a queue entry when neither it nor an
+# entry ahead of it in the queue changed them.
 on:
-  merge_group:
   pull_request:
+  # The merge queue tests each entry on a gh-readonly-queue/master/... branch that it pushes as
+  # github-merge-queue[bot], and that push starts this workflow. A merge_group event starts no workflow
+  # when GITHUB_TOKEN put the PR in the queue, as renovate-automerge does.
   push:
     branches:
       - master
+      - gh-readonly-queue/master/**
 # Cancel in-progress runs for pull requests, but not for master branch pushes or merge queue
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
@@ -84,11 +88,17 @@ jobs:
             }
       - name: Look for changes to the Renovate config
         id: changes
-        if: github.event_name != 'push'
+        if: github.ref != 'refs/heads/master'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
+          # A queue entry is compared with the master commit it was built on. The diff then also
+          # holds the entries ahead of it, but it does not depend on how many commits the merge
+          # method adds for each entry.
+          if [ -z "$BASE_SHA" ]; then
+            BASE_SHA=$(git merge-base origin/master "$HEAD_SHA")
+          fi
           if git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- renovate.json .github/workflows/renovate-config-lint.yml; then
             echo 'changed=false' >> "$GITHUB_OUTPUT"
           else
