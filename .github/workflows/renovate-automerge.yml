@@ -5,7 +5,9 @@ name: Approve Renovate automerge update
 # configuration section in the PR description says "Automerge: Enabled". renovate.json decides that
 # per update, and its prBodyTemplate puts the section first, between two markers, so text from
 # upstream release notes cannot stand in for it. The merge queue then runs the required checks again.
-# See INFRA-28749.
+# A PR that changes .github/workflows/, as every GitHub Actions update does, is only approved, and a
+# maintainer adds it to the merge queue: GitHub turns on auto-merge for such a PR only for a token
+# with the workflows permission, which GITHUB_TOKEN cannot get. See INFRA-28749.
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] the job checks out nothing and runs no PR code
     workflows: [Continuous integration]
@@ -95,11 +97,24 @@ jobs:
               return;
             }
 
+            const files = await github.paginate(github.rest.pulls.listFiles,
+              { ...context.repo, pull_number: pr.number, per_page: 100 });
+            const workflowFiles = files.flatMap(file => [file.filename, file.previous_filename])
+              .filter(name => name?.startsWith('.github/workflows/'));
+            const passed = `Continuous integration passed the CI gate for the Renovate update at ${sha}, and Renovate marked it for automerge.`;
+            if (workflowFiles.length > 0) {
+              await github.rest.pulls.createReview({
+                ...context.repo, pull_number: pr.number, event: 'APPROVE', commit_id: sha,
+                body: `${passed} The update changes ${workflowFiles.join(', ')}, and GITHUB_TOKEN cannot turn on auto-merge for such a PR, so a maintainer adds it to the merge queue.`,
+              });
+              core.notice(`Approved PR #${pr.number} at ${sha} without auto-merge: it changes ${workflowFiles.join(', ')}.`);
+              return;
+            }
+
             // Approve first. With auto-merge already on, GitHub did not add #2262 to the merge queue
             // when this workflow approved it, although every required check had passed.
             await github.rest.pulls.createReview({
-              ...context.repo, pull_number: pr.number, event: 'APPROVE', commit_id: sha,
-              body: `Continuous integration passed the CI gate for the Renovate update at ${sha}, and Renovate marked it for automerge.`,
+              ...context.repo, pull_number: pr.number, event: 'APPROVE', commit_id: sha, body: passed,
             });
             await github.graphql(`
               mutation($id: ID!, $sha: GitObjectID!) {
