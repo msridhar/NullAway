@@ -1688,7 +1688,7 @@ public final class GenericsChecks {
           calledFromDataflow);
     } else if (rhsExpr instanceof MemberReferenceTree memberReferenceTree) {
       handleMethodRefInGenericMethodInference(
-          state, solver, lhsType, memberReferenceTree, allInferenceSites);
+          state, solver, lhsType, memberReferenceTree, allInferenceSites, calledFromDataflow);
     } else if (solver.hasDeferredFailure()) {
       // Type refinement here can run dataflow again for each enclosing lambda. Leave nested calls
       // to their own inference. Calls already registered still share the enclosing failure (#2198).
@@ -1856,13 +1856,15 @@ public final class GenericsChecks {
    * @param allInferenceSites the sites that share this inference result, or {@code null} for
    *     standalone method reference inference. A reference is added if it omits generic method type
    *     arguments or its ground target type contains one of this problem's inference variables.
+   * @param calledFromDataflow whether the surrounding inference runs during dataflow analysis
    */
   private void handleMethodRefInGenericMethodInference(
       VisitorState state,
       ConstraintSolver solver,
       Type lhsType,
       MemberReferenceTree memberReferenceTree,
-      @Nullable Set<Tree> allInferenceSites) {
+      @Nullable Set<Tree> allInferenceSites,
+      boolean calledFromDataflow) {
     Symbol.MethodSymbol referencedMethod = ASTHelpers.getSymbol(memberReferenceTree);
     Map<Element, Type.TypeVar> inferenceVariables;
     if (referencedMethod != null
@@ -1886,6 +1888,7 @@ public final class GenericsChecks {
         groundTargetType,
         memberReferenceTree,
         state,
+        calledFromDataflow,
         (subtype, supertype, relationKind) -> {
           // Use the reference-specific inference variables in place of the referenced method's
           // declared type variables. Only the side of the relation coming from the referenced
@@ -1935,6 +1938,23 @@ public final class GenericsChecks {
       Symbol.MethodSymbol referencedMethod,
       Type targetType,
       VisitorState state) {
+    return resolveMemberReference(
+        memberReferenceTree, referencedMethod, targetType, state, /* calledFromDataflow= */ false);
+  }
+
+  /**
+   * Resolves a method reference's method and functional-interface types and return-nullness hint.
+   *
+   * <p>Follows the contract of {@link #resolveMemberReference(MemberReferenceTree,
+   * Symbol.MethodSymbol, Type, VisitorState)}. When {@code calledFromDataflow} is true, treats
+   * qualifier type inference as part of dataflow analysis.
+   */
+  @Nullable ResolvedMethodReference resolveMemberReference(
+      MemberReferenceTree memberReferenceTree,
+      Symbol.MethodSymbol referencedMethod,
+      Type targetType,
+      VisitorState state,
+      boolean calledFromDataflow) {
     if (targetType.isRaw() || referencedMethod.isConstructor()) {
       // TODO handle constructor references like Foo::new;
       //  https://github.com/uber/NullAway/issues/1468
@@ -1956,7 +1976,8 @@ public final class GenericsChecks {
       qualifierType =
           getTreeType(
               qualifierExpression,
-              state.withPath(new TreePath(state.getPath(), qualifierExpression)));
+              state.withPath(new TreePath(state.getPath(), qualifierExpression)),
+              calledFromDataflow);
       if (isUnbound) {
         if (qualifierType == null || qualifierType.isRaw()) {
           // javac attributes an annotated bare qualifier such as @A Box as raw. Use the generic
@@ -2841,6 +2862,7 @@ public final class GenericsChecks {
                         groundFormalParameter,
                         memberReferenceTree,
                         actualParameterAndState.state(),
+                        /* calledFromDataflow= */ false,
                         (subtype, supertype, relationKind) -> {
                           if (!subtypeParameterNullability(supertype, subtype, state)) {
                             if (relationKind == MethodRefTypeRelationKind.RETURN) {
@@ -2924,7 +2946,8 @@ public final class GenericsChecks {
     ConstraintSolver solver = makeSolver(state, analysis);
     InferenceResult result;
     try {
-      handleMethodRefInGenericMethodInference(state, solver, targetType, tree, null);
+      handleMethodRefInGenericMethodInference(
+          state, solver, targetType, tree, null, /* calledFromDataflow= */ false);
       result = new InferenceSuccess(solver.solve(), new IdentityHashMap<>());
     } catch (UnsatisfiableConstraintsException e) {
       String message = inferenceFailureMessage(e, new IdentityHashMap<>());

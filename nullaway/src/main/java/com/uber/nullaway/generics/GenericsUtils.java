@@ -582,9 +582,7 @@ public class GenericsUtils {
   }
 
   /**
-   * Handler for method reference type relations, used by {{@link
-   * #processMethodRefTypeRelations(GenericsChecks, Type, MemberReferenceTree, VisitorState,
-   * MethodRefTypeRelationHandler)}}
+   * Handler for method reference type relations, used by {@link #processMethodRefTypeRelations}.
    */
   @FunctionalInterface
   interface MethodRefTypeRelationHandler {
@@ -600,6 +598,8 @@ public class GenericsUtils {
    * @param targetType type to which method reference is being assigned
    * @param memberReferenceTree the method reference tree
    * @param state visitor state whose current path ends at {@code memberReferenceTree}
+   * @param calledFromDataflow whether to treat qualifier type inference as part of dataflow
+   *     analysis
    * @param relationHandler handler to invoke for each type relation
    */
   @SuppressWarnings("ReferenceEquality") // deliberate reference equality check
@@ -608,6 +608,7 @@ public class GenericsUtils {
       Type targetType,
       MemberReferenceTree memberReferenceTree,
       VisitorState state,
+      boolean calledFromDataflow,
       MethodRefTypeRelationHandler relationHandler) {
     Verify.verify(
         state.getPath().getLeaf() == memberReferenceTree,
@@ -623,7 +624,7 @@ public class GenericsUtils {
     }
     ResolvedMethodReference resolvedMethodReference =
         genericsChecks.resolveMemberReference(
-            memberReferenceTree, referencedMethod, targetType, state);
+            memberReferenceTree, referencedMethod, targetType, state, calledFromDataflow);
     if (resolvedMethodReference == null) {
       return;
     }
