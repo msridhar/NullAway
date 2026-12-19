@@ -17,17 +17,17 @@ Small pull requests for things like typos, bug fixes, etc are always welcome.
 Reporting bugs
 --------------
 
-Before filing, search [existing issues, including closed ones](https://github.com/uber/NullAway/issues?q=is%3Aissue). The web UI provides a [bug report form](https://github.com/uber/NullAway/issues/new?template=bug_report.yml). Issues created through `gh` or an API do not automatically inherit the form's required fields or labels, so include these sections in the issue body:
+Before filing, search [existing issues, including closed ones](https://github.com/apache/nullaway/issues?q=is%3Aissue). The web UI provides a [bug report form](https://github.com/apache/nullaway/issues/new?template=bug_report.yml). Issues created through `gh` or an API do not automatically inherit the form's required fields or labels, so include these sections in the issue body:
 
 
-* `### Kind of problem`: false positive, false negative, crash, or other. Before reporting a false negative, confirm the affected code is in scope for your configuration (`AnnotatedPackages` or `OnlyNullMarked`/`@NullMarked`). Check [Deliberate unsoundness](https://github.com/uber/NullAway/wiki/Deliberate-Unsoundness) for errors intentionally not reported and [Error messages](https://github.com/uber/NullAway/wiki/Error-Messages) for diagnostic explanations.
+* `### Kind of problem`: false positive, false negative, crash, or other. Before reporting a false negative, confirm the affected code is in scope for your configuration (`AnnotatedPackages` or `OnlyNullMarked`/`@NullMarked`). Check [Deliberate unsoundness](https://github.com/apache/nullaway/wiki/Deliberate-Unsoundness) for errors intentionally not reported and [Error messages](https://github.com/apache/nullaway/wiki/Error-Messages) for diagnostic explanations.
 * `### Minimal reproducer`: a small Java sample or test case with imports and nullness annotations, or a small reproducer repository with the command to run it. Compile the sample again after the last edit. Name any third-party library needed and its version. If you cannot reduce the code, include the method around the reported line and say so. If the problem does not depend on code, give the build command that shows it.
 * `### Actual behavior`: diagnostics or a stack trace as text, not screenshots. For a false negative, write "no error reported"; for other problems, describe what happens.
 * `### Expected behavior`: which diagnostics should or should not appear, and on which expressions, for example "no error on `x.foo()`". For a crash, write "no crash". Link the relevant JSpecify specification or NullAway documentation section when applicable.
-* `### NullAway configuration`: compiler options, especially JSpecifyMode, AnnotatedPackages or OnlyNullMarked, custom nullness annotations, and library models if used. See [Configuration](https://github.com/uber/NullAway/wiki/Configuration) for the options. Remove secrets and unrelated build configuration; internal package names may be replaced.
+* `### NullAway configuration`: compiler options, especially JSpecifyMode, AnnotatedPackages or OnlyNullMarked, custom nullness annotations, and library models if used. See [Configuration](https://github.com/apache/nullaway/wiki/Configuration) for the options. Remove secrets and unrelated build configuration; internal package names may be replaced.
 * `### NullAway version`: the version of `com.uber.nullaway:nullaway`, or the commit if using an unreleased build.
 * `### Error Prone version`: the version of `com.google.errorprone:error_prone_core` used by your build, not the Gradle or Maven plugin version.
-* `### JDK version`: the JDK version used to compile the affected code, and the Java source or release level if different. See [Compatibility](https://github.com/uber/NullAway/wiki/Compatibility) for supported JDK and Error Prone versions.
+* `### JDK version`: the JDK version used to compile the affected code, and the Java source or release level if different. See [Compatibility](https://github.com/apache/nullaway/wiki/Compatibility) for supported JDK and Error Prone versions.
 
 
 Put Java samples in fenced `java` blocks, and configuration and compiler output in fenced `text` blocks. Unlike the web form's fields configured with `render: text`, CLI/API submissions need those fences supplied explicitly. Put inline code and annotations such as `@Nullable` in backticks to prevent markup loss and unintended mentions.
@@ -44,9 +44,9 @@ Requesting features
 -------------------
 
 > [!NOTE]
-> Before filing, search [existing issues, including closed ones](https://github.com/uber/NullAway/issues?q=is%3Aissue). Before requesting support for an annotation or a JSpecify feature, check [Supported annotations](https://github.com/uber/NullAway/wiki/Supported-Annotations) and [JSpecify support](https://github.com/uber/NullAway/wiki/JSpecify-Support).
+> Before filing, search [existing issues, including closed ones](https://github.com/apache/nullaway/issues?q=is%3Aissue). Before requesting support for an annotation or a JSpecify feature, check [Supported annotations](https://github.com/apache/nullaway/wiki/Supported-Annotations) and [JSpecify support](https://github.com/apache/nullaway/wiki/JSpecify-Support).
 
-The web UI provides a [feature request form](https://github.com/uber/NullAway/issues/new?template=feature_request.yml). For requests filed through `gh` or an API, include these required sections:
+The web UI provides a [feature request form](https://github.com/apache/nullaway/issues/new?template=feature_request.yml). For requests filed through `gh` or an API, include these required sections:
 
 * `### Problem or use case`: what you are trying to do and what NullAway does today that prevents it. If an existing option did not help, say what happened.
 * `### Example and expected behavior`: a small Java example with nullness annotations, what NullAway reports today, and what it should report instead. Use a fenced `java` block, and name the NullAway version and whether JSpecifyMode is on. For build integrations, include example configuration instead.
