@@ -1,20 +1,26 @@
 package com.uber.nullaway.generics;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
 import static com.google.errorprone.BugPattern.SeverityLevel.SUGGESTION;
 import static com.google.errorprone.matchers.Description.NO_MATCH;
 
+import com.google.common.collect.ImmutableSet;
 import com.google.errorprone.BugPattern;
 import com.google.errorprone.CompilationTestHelper;
 import com.google.errorprone.VisitorState;
 import com.google.errorprone.bugpatterns.BugChecker;
 import com.google.errorprone.matchers.Description;
 import com.google.errorprone.util.ASTHelpers;
+import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
+import com.sun.source.tree.ReturnTree;
+import com.sun.source.util.TreePath;
 import com.sun.source.util.TreePathScanner;
 import com.sun.tools.javac.code.Symbol;
 import com.sun.tools.javac.code.Type;
+import com.uber.nullaway.LibraryModels.PolyNullLocation;
 import com.uber.nullaway.NullAway;
 import com.uber.nullaway.Nullness;
 import com.uber.nullaway.handlers.Handler;
@@ -23,7 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
 import org.junit.Test;
 
-/** Tests bounded inference work when dataflow queries each call in a nested expression. */
+/** Tests reuse of inference results and bounded work for nested dataflow queries. */
 public class GenericInferencePerformanceTests {
 
   @Test
@@ -42,6 +48,42 @@ public class GenericInferencePerformanceTests {
     // Each call needs one lookup. Generating constraints again for every later call took 2,016
     // lookups for a chain of 63 calls.
     checkNestedCallInferenceWork("join(null, ".repeat(63) + "\"leaf\"" + ")".repeat(63), 2);
+  }
+
+  @Test
+  public void repeatedQueriesReuseStandalonePolyNullInference() {
+    CompilationTestHelper.newInstance(PolyNullInferenceWorkChecker.class, getClass())
+        .setArgs(
+            JSpecifyJavacConfig.withJSpecifyModeArgs(
+                List.of("-XepOpt:NullAway:OnlyNullMarked=true")))
+        .addSourceLines(
+            "Test.java",
+            """
+            import java.util.Optional;
+            import java.util.function.Function;
+            import org.jspecify.annotations.NullMarked;
+            import org.jspecify.annotations.Nullable;
+
+            @NullMarked
+            class Test {
+              static @Nullable String fallback() { return null; }
+              static <T extends @Nullable Object> T consume(T seed, Function<T, T> use) {
+                return use.apply(seed);
+              }
+
+              @Nullable String useFallback(Optional<String> optional) {
+                return optional.orElseGet(Test::fallback);
+              }
+
+              @Nullable String useFallbackInsideLambda(Optional<String> optional, boolean choice) {
+                return consume("seed", supplied -> {
+                  var result = optional.orElseGet(Test::fallback);
+                  return choice ? result : result;
+                });
+              }
+            }
+            """)
+        .doTest();
   }
 
   /**
@@ -110,6 +152,62 @@ public class GenericInferencePerformanceTests {
               .orElseThrow();
       assertThat(executableTypes.get()).isAtMost(maxLookupsPerCall * scanner.calls);
       assertThat(executableTypes.get()).isAtLeast(scanner.calls);
+      return NO_MATCH;
+    }
+  }
+
+  /**
+   * Counts standalone PolyNull inference runs through {@link
+   * Handler#onMethodReferenceReturnNullnessHint}.
+   */
+  @BugPattern(summary = "Checks reuse of standalone PolyNull inference", severity = SUGGESTION)
+  public static final class PolyNullInferenceWorkChecker extends BugChecker
+      implements BugChecker.MethodTreeMatcher {
+
+    @Override
+    public Description matchMethod(MethodTree tree, VisitorState state) {
+      if (!tree.getName().contentEquals("useFallback")
+          && !tree.getName().contentEquals("useFallbackInsideLambda")) {
+        return NO_MATCH;
+      }
+      NullAway analysis = new NullAway(state.errorProneOptions().getFlags());
+      CompilationUnitTree unit = state.getPath().getCompilationUnit();
+      analysis.matchCompilationUnit(unit, state.withPath(new TreePath(unit)));
+      AtomicInteger inferenceRuns = new AtomicInteger();
+      Handler handler =
+          new Handler() {
+            @Override
+            public ImmutableSet<PolyNullLocation> onGetPolyNullLocations(
+                Symbol.MethodSymbol method, VisitorState state) {
+              return analysis.getHandler().onGetPolyNullLocations(method, state);
+            }
+
+            @Override
+            public NullnessHint onMethodReferenceReturnNullnessHint(
+                Symbol.MethodSymbol referencedMethod,
+                Symbol.MethodSymbol functionalInterfaceMethod,
+                Type.MethodType functionalInterfaceMethodType,
+                boolean isUnbound,
+                VisitorState state) {
+              inferenceRuns.incrementAndGet();
+              return NullnessHint.UNKNOWN;
+            }
+          };
+      GenericsChecks checks = new GenericsChecks(analysis, analysis.getConfig(), handler);
+      ReturnTree returnTree = (ReturnTree) tree.getBody().getStatements().get(0);
+      MethodInvocationTree call = (MethodInvocationTree) returnTree.getExpression();
+      TreePath callPath = TreePath.getPath(state.getPath(), call);
+      VisitorState callState = state.withPath(callPath);
+      for (int query = 1; query <= 2; query++) {
+        assertWithMessage("return nullness of %s, query %s", call, query)
+            .that(
+                checks.getGenericReturnNullnessAtInvocation(
+                    ASTHelpers.getSymbol(call), call, callPath, callState, false))
+            .isEqualTo(Nullness.NULLABLE);
+      }
+      assertWithMessage("standalone PolyNull inference runs in %s", tree.getName())
+          .that(inferenceRuns.get())
+          .isEqualTo(1);
       return NO_MATCH;
     }
   }

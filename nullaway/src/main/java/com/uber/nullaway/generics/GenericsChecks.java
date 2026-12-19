@@ -179,6 +179,12 @@ public final class GenericsChecks {
       new IdentityHashMap<>();
 
   /**
+   * Standalone PolyNull results for the current provisional lambda parameter types. A nested lambda
+   * that introduces provisional parameter types gets its own cache.
+   */
+  private @Nullable IdentityHashMap<MethodInvocationTree, Nullness> provisionalPolyNullness;
+
+  /**
    * Tracks generic method invocations currently undergoing nested-nullability repair so re-entrant
    * requests for the same invocation can use the already inferred call-site method type rather than
    * recursing back through the same repair logic. See {@link
@@ -1031,7 +1037,8 @@ public final class GenericsChecks {
   }
 
   /**
-   * Returns whether a computed type or generic-call inference result can be cached.
+   * Returns whether a computed type or generic-call inference result can be cached for the
+   * compilation unit.
    *
    * <p>Results computed during dataflow may depend on incomplete analysis results. Results computed
    * while provisional lambda parameter types are available may depend on unsolved outer inference
@@ -1767,6 +1774,7 @@ public final class GenericsChecks {
     // save the previous lambdaParameterTypesForInference map so we can restore it after handling
     // the lambda body
     Map<Symbol, Type> previousParameterTypes = lambdaParameterTypesForInference;
+    var previousPolyNullness = provisionalPolyNullness;
     try {
       if (((JCTree.JCLambda) lambda).paramKind == JCTree.JCLambda.ParameterKind.IMPLICIT) {
         if (!solver.hasDeferredFailure()) {
@@ -1781,6 +1789,7 @@ public final class GenericsChecks {
                 castToNonNull(ASTHelpers.getSymbol(params.get(i))), fiParameterTypes.get(i));
           }
           lambdaParameterTypesForInference = parameterTypes;
+          provisionalPolyNullness = new IdentityHashMap<>();
         }
       } else {
         // An explicitly typed parameter must accept every argument of the functional interface
@@ -1835,6 +1844,7 @@ public final class GenericsChecks {
     } finally {
       // Restore even if constraint generation fails or re-enters inference for a nested lambda.
       lambdaParameterTypesForInference = previousParameterTypes;
+      provisionalPolyNullness = previousPolyNullness;
     }
   }
 
@@ -3902,6 +3912,9 @@ public final class GenericsChecks {
    * constraints select {@code @NonNull} unless an argument or the result target requires
    * {@code @Nullable}.
    *
+   * <p>Caches successful results computed outside dataflow. Results that depend on provisional
+   * lambda parameter types are cached only while those types are in use.
+   *
    * @return the inferred shared nullness, or {@code null} if no modeled parameter location applies.
    *     Unsatisfiable constraints return {@code null} when {@code WarnOnGenericInferenceFailure} is
    *     enabled; otherwise they return {@code Nullness.NULLABLE} to preserve ordinary nullness
@@ -3915,7 +3928,11 @@ public final class GenericsChecks {
       @Nullable TreePath path,
       VisitorState state,
       boolean calledFromDataflow) {
-    Nullness cached = separatelyInferredPolyNullness.get(invocationTree);
+    var provisionalCache = provisionalPolyNullness;
+    Nullness cached = provisionalCache == null ? null : provisionalCache.get(invocationTree);
+    if (cached == null) {
+      cached = separatelyInferredPolyNullness.get(invocationTree);
+    }
     if (cached != null) {
       return cached;
     }
@@ -3955,7 +3972,8 @@ public final class GenericsChecks {
       Nullness resolved =
           PolyNullInference.resolveContext(invocationTree, inferenceContext, solution);
       if (!calledFromDataflow) {
-        separatelyInferredPolyNullness.put(invocationTree, resolved);
+        var cache = provisionalCache != null ? provisionalCache : separatelyInferredPolyNullness;
+        cache.put(invocationTree, resolved);
       }
       return resolved;
     } catch (UnsatisfiableConstraintsException e) {
