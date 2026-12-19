@@ -88,6 +88,21 @@ that returns `Void` may return `null`.
 NullAway configuration, such as `AnnotatedPackages` and library models, can decide which code is marked and the nullness
 of library types; that configuration lies outside the spec.
 
+# Diagnostic messages
+
+A diagnostic message may be less specific than it could be, but never false.  This governs the text of an error, not
+whether NullAway reports it.  When a review or a bug report finds a defect in message text, decide by the kind of
+defect, not by how rare the input looks, since code generators and large codebases produce generic types that look
+contrived:
+
+* A statement the message gets wrong, such as a type, a bound, a position, or a reason, is fixed.  Where making it
+  right would need the machinery the next item rules out, remove the claim or replace it with a weaker true one.
+* A message that is right but less specific, such as an approximate count of differing positions, a missing note, or a
+  label without its origin, is made more specific only where the fix uses what the checker or javac already computes.
+  Where it needs a second implementation of type machinery in the message code, such as its own substitution,
+  supertype walk, or type comparison, keep the coarser text, or pin the gap in a test that names the issue tracking it.
+* Work that grows with the input falls under the Performance section, whatever the shape of the input.
+
 # Coding style
 
 Do not add top-level `@Nullable` annotations on local variables.  NullAway infers the nullability of local variables and

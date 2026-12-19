@@ -26,10 +26,9 @@ import org.junit.Test;
 /**
  * Checks bounded containment work, cache reuse, and cleanup after failures or interruptions.
  *
- * <p>Detached fixtures give each side separate copies of bound types so NullAway's {@code
- * GenericsChecks.identicalTypeParameterNullability} cannot skip traversal via its {@code lhsType ==
- * rhsType} shortcut. Cyclic fixtures modify only these copies; the fresh-bound fixtures use javac's
- * real captured bounds.
+ * <p>Detached fixtures give each side separate copies of bound types so the reference equality
+ * shortcut cannot skip traversal. Cyclic fixtures modify only these copies; the fresh-bound
+ * fixtures use javac's real captured bounds.
  */
 public class CheckIdenticalNullabilityVisitorTests {
 
