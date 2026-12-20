@@ -44,7 +44,7 @@ import com.sun.tools.javac.code.Type;
 import com.sun.tools.javac.code.Types;
 import com.sun.tools.javac.tree.JCTree;
 import com.sun.tools.javac.tree.TreeInfo;
-import com.sun.tools.javac.util.Name;
+import com.sun.tools.javac.util.Context;
 import com.sun.tools.javac.util.Names;
 import com.uber.nullaway.CodeAnnotationInfo;
 import com.uber.nullaway.Config;
@@ -5035,14 +5035,24 @@ public final class GenericsChecks {
     inferredPolyExpressionTypes.put(polyExpressionTree, polyExpressionTypeWithTargetAnnotations);
   }
 
-  private static @Nullable Type syntheticNullableAnnotType;
-  private static @Nullable Type syntheticNonNullAnnotType;
+  private static final Context.Key<Type> SYNTHETIC_NULLABLE_ANNOTATION = new Context.Key<>();
+  private static final Context.Key<Type> SYNTHETIC_NONNULL_ANNOTATION = new Context.Key<>();
+
+  /** A synthetic nullness annotation that retains its provenance across compiler contexts. */
+  private static final class SyntheticNullnessAnnotation extends Type.ErrorType {
+    SyntheticNullnessAnnotation(Context context, String simpleName) {
+      super(
+          Names.instance(context).fromString(simpleName),
+          new Symbol.PackageSymbol(
+              Names.instance(context).fromString("nullaway.synthetic"),
+              Symtab.instance(context).noSymbol),
+          Type.noType);
+    }
+  }
 
   /** Returns whether {@code annotationType} is one of NullAway's synthetic nullness annotations. */
-  @SuppressWarnings({"ReferenceEquality", "TypeEquals"}) // deliberate singleton identity checks
   static boolean isSyntheticNullnessAnnotation(Type annotationType) {
-    return annotationType == syntheticNullableAnnotType
-        || annotationType == syntheticNonNullAnnotType;
+    return annotationType instanceof SyntheticNullnessAnnotation;
   }
 
   /**
@@ -5059,15 +5069,7 @@ public final class GenericsChecks {
    * @return a fake {@code Type} for a synthetic {@code @Nullable} annotation.
    */
   public static Type getSyntheticNullableAnnotType(VisitorState state) {
-    if (syntheticNullableAnnotType == null) {
-      Names names = Names.instance(state.context);
-      Symtab symtab = Symtab.instance(state.context);
-      Name name = names.fromString("nullaway.synthetic");
-      Symbol.PackageSymbol packageSymbol = new Symbol.PackageSymbol(name, symtab.noSymbol);
-      Name simpleName = names.fromString("Nullable");
-      syntheticNullableAnnotType = new Type.ErrorType(simpleName, packageSymbol, Type.noType);
-    }
-    return syntheticNullableAnnotType;
+    return getSyntheticAnnotation(state.context, SYNTHETIC_NULLABLE_ANNOTATION, "Nullable");
   }
 
   /**
@@ -5081,14 +5083,16 @@ public final class GenericsChecks {
    * @return a fake {@code Type} for a synthetic {@code @NonNull} annotation.
    */
   public static Type getSyntheticNonNullAnnotType(VisitorState state) {
-    if (syntheticNonNullAnnotType == null) {
-      Names names = Names.instance(state.context);
-      Symtab symtab = Symtab.instance(state.context);
-      Name name = names.fromString("nullaway.synthetic");
-      Symbol.PackageSymbol packageSymbol = new Symbol.PackageSymbol(name, symtab.noSymbol);
-      Name simpleName = names.fromString("NonNull");
-      syntheticNonNullAnnotType = new Type.ErrorType(simpleName, packageSymbol, Type.noType);
+    return getSyntheticAnnotation(state.context, SYNTHETIC_NONNULL_ANNOTATION, "NonNull");
+  }
+
+  /** Returns the same annotation type for repeated lookups of its key in a compiler context. */
+  private static Type getSyntheticAnnotation(Context context, Context.Key<Type> key, String name) {
+    Type annotation = context.get(key);
+    if (annotation == null) {
+      annotation = new SyntheticNullnessAnnotation(context, name);
+      context.put(key, annotation);
     }
-    return syntheticNonNullAnnotType;
+    return annotation;
   }
 }
