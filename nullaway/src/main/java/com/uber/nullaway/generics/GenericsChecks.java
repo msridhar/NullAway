@@ -74,6 +74,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.type.ExecutableType;
@@ -178,11 +179,20 @@ public final class GenericsChecks {
   private final IdentityHashMap<MethodInvocationTree, Nullness> separatelyInferredPolyNullness =
       new IdentityHashMap<>();
 
+  /** Inference results whose validity is limited to the current type query or lambda. */
+  private ScopedInferenceCache scopedInferenceCache = new ScopedInferenceCache(null, null);
+
   /**
-   * Standalone PolyNull results for the current provisional lambda parameter types. A nested lambda
-   * that introduces provisional parameter types gets its own cache.
+   * Caches temporary {@code var} types and PolyNull results for reuse within a type query or
+   * provisional lambda scope.
+   *
+   * <p>A lambda that introduces provisional parameter types gets fresh maps for both kinds of
+   * result. A nested type query gets a fresh map for local types and retains the lambda's PolyNull
+   * map, if one exists.
    */
-  private @Nullable IdentityHashMap<MethodInvocationTree, Nullness> provisionalPolyNullness;
+  private record ScopedInferenceCache(
+      @Nullable IdentityHashMap<Symbol, @Nullable Type> varLocalTypes,
+      @Nullable IdentityHashMap<MethodInvocationTree, Nullness> polyNullness) {}
 
   /**
    * Tracks generic method invocations currently undergoing nested-nullability repair so re-entrant
@@ -1042,14 +1052,26 @@ public final class GenericsChecks {
    *
    * <p>Results computed during dataflow may depend on incomplete analysis results. Results computed
    * while provisional lambda parameter types are available may depend on unsolved outer inference
-   * variables. Skip caching in either context so subsequent checks can recompute the result after
-   * dataflow or the enclosing generic inference completes.
+   * variables. Keep those results out of the compilation-unit caches so subsequent checks can
+   * recompute them after dataflow or the enclosing generic inference completes.
    *
    * @param calledFromDataflow whether the result was computed as part of dataflow analysis
-   * @return whether the inference result can be cached in the current context
+   * @return whether the inference result can be cached for the compilation unit
    */
   private boolean okToCacheInferenceResult(boolean calledFromDataflow) {
     return !calledFromDataflow && lambdaParameterTypesForInference.isEmpty();
+  }
+
+  /** Runs a type query with a local type cache isolated from any enclosing inference. */
+  private <T extends @Nullable Object> T withFreshVarLocalTypeCache(Supplier<T> query) {
+    var previous = scopedInferenceCache;
+    scopedInferenceCache =
+        new ScopedInferenceCache(new IdentityHashMap<>(), previous.polyNullness());
+    try {
+      return query.get();
+    } finally {
+      scopedInferenceCache = previous;
+    }
   }
 
   /**
@@ -1070,6 +1092,20 @@ public final class GenericsChecks {
     if (declarationPath == null) {
       return null;
     }
+    var scopedVarTypes = scopedInferenceCache.varLocalTypes();
+    if (scopedVarTypes != null && scopedVarTypes.containsKey(symbol)) {
+      return scopedVarTypes.get(symbol);
+    }
+    Type type = computeVarLocalType(symbol, declarationPath, state, calledFromDataflow);
+    if (scopedVarTypes != null) {
+      scopedVarTypes.put(symbol, type);
+    }
+    return type;
+  }
+
+  /** Infers the local's type from its initializer or its enhanced-for loop. */
+  private @Nullable Type computeVarLocalType(
+      Symbol symbol, TreePath declarationPath, VisitorState state, boolean calledFromDataflow) {
     VariableTree variableDecl = (VariableTree) declarationPath.getLeaf();
     ExpressionTree initializer = variableDecl.getInitializer();
     if (initializer == null) {
@@ -1107,15 +1143,13 @@ public final class GenericsChecks {
   private @Nullable Type getEnhancedForLoopElementType(
       Symbol symbol, VisitorState state, boolean calledFromDataflow) {
     TreePath currentPath = state.getPath();
-    // currentPath points to some use of the loop variable inside the loop.  So, we need to traverse
-    // up the path to parents until we find the EnhancedForLoopTree.  This only happens once per
-    // variable so shouldn't be too costly.
+    // The path starts at a use of the variable. Walk up to the loop that declares it.
     while (currentPath != null) {
       if (currentPath.getLeaf() instanceof EnhancedForLoopTree enhancedForLoop
           && symbol.equals(ASTHelpers.getSymbol(enhancedForLoop.getVariable()))) {
         ExpressionTree expression = enhancedForLoop.getExpression();
         TreePath expressionPath = new TreePath(currentPath, expression);
-        return getEnhancedForLoopElementType(
+        return computeEnhancedForLoopElementType(
             expression, state.withPath(expressionPath), calledFromDataflow);
       }
       // not the EnhancedForLoopTree; keep going
@@ -1165,6 +1199,15 @@ public final class GenericsChecks {
    *     be found
    */
   public @Nullable Type getEnhancedForLoopElementType(
+      ExpressionTree expression, VisitorState state, boolean calledFromDataflow) {
+    // Typing the iterable can follow a chain of var initializers. Give this entry point its own
+    // cache so a dataflow query can reuse those types without carrying them into another query.
+    return withFreshVarLocalTypeCache(
+        () -> computeEnhancedForLoopElementType(expression, state, calledFromDataflow));
+  }
+
+  /** Resolves the element type within the current local type cache, if any. */
+  private @Nullable Type computeEnhancedForLoopElementType(
       ExpressionTree expression, VisitorState state, boolean calledFromDataflow) {
     Type expressionType = getTreeType(expression, state, calledFromDataflow);
     if (expressionType instanceof Type.ArrayType arrayType) {
@@ -1771,10 +1814,8 @@ public final class GenericsChecks {
             .asMethodType();
     Type fiReturnType =
         getReturnTypeForInference(fiMethod, fiMethodTypeAsMember.getReturnType(), state);
-    // save the previous lambdaParameterTypesForInference map so we can restore it after handling
-    // the lambda body
     Map<Symbol, Type> previousParameterTypes = lambdaParameterTypesForInference;
-    var previousPolyNullness = provisionalPolyNullness;
+    var previousCache = scopedInferenceCache;
     try {
       if (((JCTree.JCLambda) lambda).paramKind == JCTree.JCLambda.ParameterKind.IMPLICIT) {
         if (!solver.hasDeferredFailure()) {
@@ -1789,7 +1830,8 @@ public final class GenericsChecks {
                 castToNonNull(ASTHelpers.getSymbol(params.get(i))), fiParameterTypes.get(i));
           }
           lambdaParameterTypesForInference = parameterTypes;
-          provisionalPolyNullness = new IdentityHashMap<>();
+          scopedInferenceCache =
+              new ScopedInferenceCache(new IdentityHashMap<>(), new IdentityHashMap<>());
         }
       } else {
         // An explicitly typed parameter must accept every argument of the functional interface
@@ -1844,7 +1886,7 @@ public final class GenericsChecks {
     } finally {
       // Restore even if constraint generation fails or re-enters inference for a nested lambda.
       lambdaParameterTypesForInference = previousParameterTypes;
-      provisionalPolyNullness = previousPolyNullness;
+      scopedInferenceCache = previousCache;
     }
   }
 
@@ -3433,10 +3475,9 @@ public final class GenericsChecks {
   }
 
   /**
-   * Computes the nullness of the return of a generic method at an invocation, in the context of the
-   * declared type of its receiver argument. If the return type is a type variable, its nullness
-   * depends on the nullability of the corresponding type parameter in the receiver's type or the
-   * type argument of the method call.
+   * Computes the return nullness of an invocation when generic substitution or a PolyNull model can
+   * affect it. If the return type is a type variable, its nullness can come from the receiver's
+   * type arguments or the invocation's type arguments.
    *
    * <p>Consider the following example:
    *
@@ -3483,8 +3524,13 @@ public final class GenericsChecks {
         && !polyNullModeled) {
       return Nullness.NONNULL;
     }
+    // When called from dataflow, create a fresh cache because flow facts can change between calls.
+    // Receiver resolution, argument inference, and type repair share it within this call.
     Type.MethodType invokedMethodType =
-        getInvokedMethodTypeAtCall(invokedMethodSymbol, tree, path, state, calledFromDataflow);
+        calledFromDataflow
+            ? withFreshVarLocalTypeCache(
+                () -> getInvokedMethodTypeAtCall(invokedMethodSymbol, tree, path, state, true))
+            : getInvokedMethodTypeAtCall(invokedMethodSymbol, tree, path, state, false);
     return getTypeNullnessForRead(invokedMethodType.getReturnType(), state);
   }
 
@@ -3928,7 +3974,7 @@ public final class GenericsChecks {
       @Nullable TreePath path,
       VisitorState state,
       boolean calledFromDataflow) {
-    var provisionalCache = provisionalPolyNullness;
+    var provisionalCache = scopedInferenceCache.polyNullness();
     Nullness cached = provisionalCache == null ? null : provisionalCache.get(invocationTree);
     if (cached == null) {
       cached = separatelyInferredPolyNullness.get(invocationTree);
@@ -4198,9 +4244,13 @@ public final class GenericsChecks {
   public Nullness getMapValueNullnessAtInvocation(
       MethodInvocationTree tree, TreePath path, VisitorState state) {
     Symbol.MethodSymbol invokedMethodSymbol = ASTHelpers.getSymbol(tree);
+    // Dataflow uses this for containsKey(). Resolving the receiver can infer var types, so limit
+    // their reuse to this receiver lookup and its current flow facts.
     Type receiverType =
-        getEnclosingTypeForCallExpression(
-            invokedMethodSymbol, tree, path, state, /* calledFromDataflow= */ true);
+        withFreshVarLocalTypeCache(
+            () ->
+                getEnclosingTypeForCallExpression(
+                    invokedMethodSymbol, tree, path, state, /* calledFromDataflow= */ true));
     // An unresolved type variable is read as non-null, but cannot force a method-reference result
     // to be non-null. UNKNOWN maps to the existing non-null fallback for direct reads.
     return getMapValueNullnessHint(receiverType, state).toNullness();

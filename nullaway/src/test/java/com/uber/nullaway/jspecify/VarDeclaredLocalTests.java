@@ -8,6 +8,134 @@ import org.junit.Test;
 
 public class VarDeclaredLocalTests extends NullAwayTestsBase {
 
+  @Test(timeout = 30_000)
+  public void genericVarChainWithTwoReadsPerLinkFinishes() {
+    checkGenericVarChain(makeHelper());
+  }
+
+  @Test(timeout = 30_000)
+  public void genericVarChainFinishesWithJSpecifyModeDisabled() {
+    checkGenericVarChain(
+        makeTestHelperWithArgs(
+            Arrays.asList(
+                "-XepOpt:NullAway:AnnotatedPackages=com.uber",
+                "-XepOpt:NullAway:JSpecifyMode=false")));
+  }
+
+  /** Checks the same generic {@code var} chain with the supplied NullAway configuration. */
+  private static void checkGenericVarChain(CompilationTestHelper helper) {
+    helper
+        .addSourceLines(
+            "Test.java",
+            """
+            package com.uber;
+            import org.jspecify.annotations.Nullable;
+
+            class Test {
+              static <T extends @Nullable Object> T pick(T first, T second) { return first; }
+
+              void chain(String seed) {
+                %s
+                v24.length();
+              }
+            }
+            """
+                .formatted(varChain("pick(%1$s, %1$s)")))
+        .doTest();
+  }
+
+  @Test(timeout = 30_000)
+  public void polyNullVarChainWithTwoReadsPerLinkFinishes() {
+    makeHelper()
+        .addSourceLines(
+            "Test.java",
+            """
+            package com.uber;
+            import java.util.Optional;
+
+            class Test {
+              void chain(String seed, Optional<String> optional, boolean choice) {
+                %s
+                v24.length();
+              }
+            }
+            """
+                .formatted(varChain("optional.orElseGet(() -> choice ? %1$s : %1$s)")))
+        .doTest();
+  }
+
+  @Test(timeout = 30_000)
+  public void genericVarChainInsideImplicitLambdaFinishes() {
+    makeHelper()
+        .addSourceLines(
+            "Test.java",
+            """
+            package com.uber;
+            import java.util.function.Function;
+            import org.jspecify.annotations.Nullable;
+
+            class Test {
+              static <T extends @Nullable Object> T pick(T first, T second) { return first; }
+              static <T extends @Nullable Object> String apply(T input, Function<T, String> fn) {
+                return fn.apply(input);
+              }
+
+              String chain(String input) {
+                return apply(input, seed -> {
+                  %s
+                  return v24;
+                });
+              }
+            }
+            """
+                .formatted(varChain("pick(%1$s, %1$s)")))
+        .doTest();
+  }
+
+  /** Builds 24 initializer expressions, each reading the preceding local twice. */
+  private static String varChain(String initializer) {
+    StringBuilder chain = new StringBuilder("var v0 = seed;\n");
+    for (int i = 1; i <= 24; i++) {
+      chain.append("var v%d = %s;\n".formatted(i, initializer.formatted("v" + (i - 1))));
+    }
+    return chain.toString();
+  }
+
+  @Test
+  public void secondReadOfInferredVarKeepsNullableTypeArgumentDuringDataflow() {
+    makeHelper()
+        .addSourceLines(
+            "Test.java",
+            """
+            package com.uber;
+            import org.jspecify.annotations.Nullable;
+
+            class Test {
+              record Box<T extends @Nullable Object>(T value) {}
+
+              static <T extends @Nullable Object> Box<T> box(T value) { return new Box<>(value); }
+              static <T extends @Nullable Object> T readSecond(Object unused, Box<T> second) {
+                return second.value();
+              }
+
+              void dereferenceNullableSecondRead(String trigger, @Nullable String value) {
+                trigger.length(); // Start dataflow before the scanner reaches the var declaration.
+                var boxed = box(value);
+                var result = readSecond(boxed, boxed);
+                // BUG: Diagnostic contains: dereferenced expression 'result' is @Nullable
+                result.length();
+              }
+              void dereferenceNonNullSecondRead(String trigger, String value) {
+                trigger.length();
+                var boxed = box(value);
+                var result = readSecond(boxed, boxed);
+                result.length();
+              }
+            }
+            """)
+        .doTest();
+  }
+
   @Test
   public void wildcardCompletableFutureHandleWithVar() {
     makeHelper()
