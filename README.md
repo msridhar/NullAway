@@ -140,7 +140,7 @@ For help with setup, configuration, and usage, see the [configuration guide](htt
 
 ## Contributors
 
-We'd love for you to contribute to NullAway! Please refer to CONTRIBUTING.md for our [Contribution Guidelines](https://github.com/apache/nullaway/blob/master/CONTRIBUTING.md).
+We'd love for you to contribute to NullAway! Please refer to CONTRIBUTING.md for our [Contribution Guidelines](https://github.com/apache/nullaway/blob/master/CONTRIBUTING.md) and see the [ASF contributor agreements](https://www.apache.org/licenses/contributor-agreements.html).
 
 ## Incubation
 
