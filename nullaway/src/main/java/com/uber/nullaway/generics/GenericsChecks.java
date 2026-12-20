@@ -1143,7 +1143,9 @@ public final class GenericsChecks {
   private @Nullable Type getEnhancedForLoopElementType(
       Symbol symbol, VisitorState state, boolean calledFromDataflow) {
     TreePath currentPath = state.getPath();
-    // The path starts at a use of the variable. Walk up to the loop that declares it.
+    // currentPath points to some use of the loop variable inside the loop.  So, we need to traverse
+    // up the path to parents until we find the EnhancedForLoopTree.  This only happens once per
+    // variable so shouldn't be too costly.
     while (currentPath != null) {
       if (currentPath.getLeaf() instanceof EnhancedForLoopTree enhancedForLoop
           && symbol.equals(ASTHelpers.getSymbol(enhancedForLoop.getVariable()))) {
