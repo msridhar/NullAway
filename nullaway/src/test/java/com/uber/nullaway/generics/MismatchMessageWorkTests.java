@@ -297,9 +297,9 @@ public class MismatchMessageWorkTests {
     StringBuilder source =
         new StringBuilder(
             """
-        interface P<A extends @Nullable Object, B extends @Nullable Object> {}
-        interface L0<X extends @Nullable Object, T> {}
-        """);
+            interface P<A extends @Nullable Object, B extends @Nullable Object> {}
+            interface L0<X extends @Nullable Object, T> {}
+            """);
     for (int i = 1; i <= 8; i++) {
       source.append(
           "interface L%d<X extends @Nullable Object, T extends L%d<%s, ?>> {}%n"

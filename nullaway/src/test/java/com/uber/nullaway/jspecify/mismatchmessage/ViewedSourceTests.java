@@ -987,18 +987,18 @@ public class ViewedSourceTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            interface Base<T extends @Nullable Object> {}
-            interface Annotated<T> extends Base<@Nullable T> {}
-            void declaration(Annotated<String> source) {
-              // BUG: Diagnostic matches: DECLARATION
-              Base<String> target = source;
-            }
-            <T extends @Nullable Object> void local() {
-              class Local implements Base<T> {}
-              // BUG: Diagnostic matches: METHOD
-              Base<@Nullable T> target = new Local();
-            }
-            """))
+                interface Base<T extends @Nullable Object> {}
+                interface Annotated<T> extends Base<@Nullable T> {}
+                void declaration(Annotated<String> source) {
+                  // BUG: Diagnostic matches: DECLARATION
+                  Base<String> target = source;
+                }
+                <T extends @Nullable Object> void local() {
+                  class Local implements Base<T> {}
+                  // BUG: Diagnostic matches: METHOD
+                  Base<@Nullable T> target = new Local();
+                }
+                """))
         .doTest();
   }
 }

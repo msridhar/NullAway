@@ -2043,29 +2043,29 @@ public class NoteTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-          interface Box<A, B extends @Nullable List<A>> {}
-          static <A> List<Box<A, ?>> pair(A a) { throw new Error(); }
-          static <A> List<Box<A, ? super ArrayList<A>>> lower(A a) { throw new Error(); }
-          static <A> Map<@Nullable String, Box<A, ?>> map(A a) { throw new Error(); }
-          static void take(List<? extends Box<?, ? extends List<?>>> xs) {}
-          static void takeMap(Map<String, ? extends Box<?, ? extends List<?>>> xs) {}
-          void bare(List<?> xs) {
-            // BUG: Diagnostic matches: HIDDEN
-            take(pair(xs));
-          }
-          void lowerBound(List<?> xs) {
-            // BUG: Diagnostic matches: HIDDEN
-            take(lower(xs));
-          }
-          void numbered(List<?> xs) {
-            // BUG: Diagnostic matches: HIDDEN
-            takeMap(map(xs));
-          }
-          void concrete() {
-            // BUG: Diagnostic matches: CONCRETE
-            take(pair(new ArrayList<String>()));
-          }
-          """))
+                interface Box<A, B extends @Nullable List<A>> {}
+                static <A> List<Box<A, ?>> pair(A a) { throw new Error(); }
+                static <A> List<Box<A, ? super ArrayList<A>>> lower(A a) { throw new Error(); }
+                static <A> Map<@Nullable String, Box<A, ?>> map(A a) { throw new Error(); }
+                static void take(List<? extends Box<?, ? extends List<?>>> xs) {}
+                static void takeMap(Map<String, ? extends Box<?, ? extends List<?>>> xs) {}
+                void bare(List<?> xs) {
+                  // BUG: Diagnostic matches: HIDDEN
+                  take(pair(xs));
+                }
+                void lowerBound(List<?> xs) {
+                  // BUG: Diagnostic matches: HIDDEN
+                  take(lower(xs));
+                }
+                void numbered(List<?> xs) {
+                  // BUG: Diagnostic matches: HIDDEN
+                  takeMap(map(xs));
+                }
+                void concrete() {
+                  // BUG: Diagnostic matches: CONCRETE
+                  take(pair(new ArrayList<String>()));
+                }
+                """))
         .doTest();
   }
 
@@ -2083,23 +2083,23 @@ public class NoteTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            interface Alt<A, B, C extends @Nullable List<B>> {}
-            interface Triple<A, B, C extends @Nullable Map<B, A>> {}
-            interface Input<T> {
-              Alt<T, T, ?> same();
-              Triple<T, T, ?> repeat();
-            }
-            void take(Alt<?, ?, ? extends List<?>> value) {}
-            void takeMap(Triple<?, ?, ? extends Map<?, ?>> value) {}
-            void same(Input<?> xs) {
-              // BUG: Diagnostic matches: LIST
-              take(xs.same());
-            }
-            void repeat(Input<?> xs) {
-              // BUG: Diagnostic matches: MAP
-              takeMap(xs.repeat());
-            }
-            """))
+                interface Alt<A, B, C extends @Nullable List<B>> {}
+                interface Triple<A, B, C extends @Nullable Map<B, A>> {}
+                interface Input<T> {
+                  Alt<T, T, ?> same();
+                  Triple<T, T, ?> repeat();
+                }
+                void take(Alt<?, ?, ? extends List<?>> value) {}
+                void takeMap(Triple<?, ?, ? extends Map<?, ?>> value) {}
+                void same(Input<?> xs) {
+                  // BUG: Diagnostic matches: LIST
+                  take(xs.same());
+                }
+                void repeat(Input<?> xs) {
+                  // BUG: Diagnostic matches: MAP
+                  takeMap(xs.repeat());
+                }
+                """))
         .doTest();
   }
 
@@ -2266,13 +2266,13 @@ public class NoteTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            interface Pair<A extends @Nullable Object, B extends List<@Nullable String>> {}
-            interface Same<T extends ArrayList<@Nullable String>> extends Pair<T, T> {}
-            void shared(List<? super Pair<? extends Object, ? extends Iterable<String>>> source) {
-              // BUG: Diagnostic matches: BOTH
-              List<? super Same<?>> target = source;
-            }
-            """))
+                interface Pair<A extends @Nullable Object, B extends List<@Nullable String>> {}
+                interface Same<T extends ArrayList<@Nullable String>> extends Pair<T, T> {}
+                void shared(List<? super Pair<? extends Object, ? extends Iterable<String>>> source) {
+                  // BUG: Diagnostic matches: BOTH
+                  List<? super Same<?>> target = source;
+                }
+                """))
         .doTest();
   }
 
@@ -2333,25 +2333,25 @@ public class NoteTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            interface Parent<T extends @Nullable Comparable<T>> {}
-            interface Base<B> {}
-            interface Wrapper<U extends @Nullable Comparable<U>> extends Base<Parent<U>> {}
-            class Outer<U extends @Nullable Comparable<U>> {
-              abstract class Child implements Parent<U> {}
-            }
-            void nested(Wrapper<?> source) {
-              // BUG: Diagnostic matches: NESTED
-              Base<? extends Parent<? extends Comparable<?>>> target = source;
-            }
-            void reversed(List<? super Base<? extends Parent<? extends Comparable<?>>>> source) {
-              // BUG: Diagnostic matches: REVERSED
-              List<? super Wrapper<?>> target = source;
-            }
-            void enclosing(Outer<?>.Child source) {
-              // BUG: Diagnostic matches: ENCLOSING
-              Parent<? extends Comparable<?>> target = source;
-            }
-            """))
+                interface Parent<T extends @Nullable Comparable<T>> {}
+                interface Base<B> {}
+                interface Wrapper<U extends @Nullable Comparable<U>> extends Base<Parent<U>> {}
+                class Outer<U extends @Nullable Comparable<U>> {
+                  abstract class Child implements Parent<U> {}
+                }
+                void nested(Wrapper<?> source) {
+                  // BUG: Diagnostic matches: NESTED
+                  Base<? extends Parent<? extends Comparable<?>>> target = source;
+                }
+                void reversed(List<? super Base<? extends Parent<? extends Comparable<?>>>> source) {
+                  // BUG: Diagnostic matches: REVERSED
+                  List<? super Wrapper<?>> target = source;
+                }
+                void enclosing(Outer<?>.Child source) {
+                  // BUG: Diagnostic matches: ENCLOSING
+                  Parent<? extends Comparable<?>> target = source;
+                }
+                """))
         .doTest();
   }
 
@@ -2397,27 +2397,27 @@ public class NoteTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            interface Parent<T extends @Nullable Comparable<T>> {}
-            interface Child<U extends @Nullable Comparable<U>> extends Parent<U> {}
-            interface Box<A, B extends @Nullable List<A>> {}
-            interface Sub<Y extends @Nullable List<X>, X> extends Box<X, Y> {}
-            void self(Child<?> source) {
-              // BUG: Diagnostic matches: SOURCE_SELF
-              Parent<? extends Comparable<?>> target = source;
-            }
-            void reversedSelf(List<? super Parent<? extends Comparable<?>>> source) {
-              // BUG: Diagnostic matches: TARGET_SELF
-              List<? super Child<?>> target = source;
-            }
-            void sibling(Sub<?, ?> source) {
-              // BUG: Diagnostic matches: SOURCE_SIBLING
-              Box<?, ? extends List<?>> target = source;
-            }
-            void reversedSibling(List<? super Box<?, ? extends List<?>>> source) {
-              // BUG: Diagnostic matches: TARGET_SIBLING
-              List<? super Sub<?, ?>> target = source;
-            }
-            """))
+                interface Parent<T extends @Nullable Comparable<T>> {}
+                interface Child<U extends @Nullable Comparable<U>> extends Parent<U> {}
+                interface Box<A, B extends @Nullable List<A>> {}
+                interface Sub<Y extends @Nullable List<X>, X> extends Box<X, Y> {}
+                void self(Child<?> source) {
+                  // BUG: Diagnostic matches: SOURCE_SELF
+                  Parent<? extends Comparable<?>> target = source;
+                }
+                void reversedSelf(List<? super Parent<? extends Comparable<?>>> source) {
+                  // BUG: Diagnostic matches: TARGET_SELF
+                  List<? super Child<?>> target = source;
+                }
+                void sibling(Sub<?, ?> source) {
+                  // BUG: Diagnostic matches: SOURCE_SIBLING
+                  Box<?, ? extends List<?>> target = source;
+                }
+                void reversedSibling(List<? super Box<?, ? extends List<?>>> source) {
+                  // BUG: Diagnostic matches: TARGET_SIBLING
+                  List<? super Sub<?, ?>> target = source;
+                }
+                """))
         .doTest();
   }
 
@@ -2438,18 +2438,18 @@ public class NoteTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            interface Pair<A, B> {}
-            interface Shared<T extends @Nullable Pair<T, T>> {}
-            interface Box<A, B extends @Nullable List<A>> {}
-            void recursive(List<? super Shared<? extends Pair<?, ?>>> source) {
-              // BUG: Diagnostic matches: SELF
-              List<? super Shared<?>> target = source;
-            }
-            void dependent(Map<String, List<? super Box<?, ? extends List<?>>>> source) {
-              // BUG: Diagnostic matches: DEPENDENT
-              Map<String, List<? super Box<?, ?>>> target = source;
-            }
-            """))
+                interface Pair<A, B> {}
+                interface Shared<T extends @Nullable Pair<T, T>> {}
+                interface Box<A, B extends @Nullable List<A>> {}
+                void recursive(List<? super Shared<? extends Pair<?, ?>>> source) {
+                  // BUG: Diagnostic matches: SELF
+                  List<? super Shared<?>> target = source;
+                }
+                void dependent(Map<String, List<? super Box<?, ? extends List<?>>>> source) {
+                  // BUG: Diagnostic matches: DEPENDENT
+                  Map<String, List<? super Box<?, ?>>> target = source;
+                }
+                """))
         .doTest();
   }
 
@@ -2463,25 +2463,24 @@ public class NoteTests extends MismatchMessageTestBase {
                     && message.contains("and 1 other differing position:")
                     && message
                             .lines()
-                            .filter(
-                                line ->
-                                    line.contains(
-                                        "note: the marked ? in the source supertype has implicit"
-                                            + " upper bound"))
+                            .filter(line ->
+                                line.contains(
+                                    "note: the marked ? in the source supertype has implicit"
+                                        + " upper bound"))
                             .count()
                         == 1)
         .addSourceLines(
             "Test.java",
             nullMarkedClass(
                 """
-            static class Foo<T extends Map<@Nullable String, @Nullable String>> {}
-            static class Base<X> {}
-            static class Hidden extends Base<Foo<?>> {}
-            void supertype(Hidden source) {
-              // BUG: Diagnostic matches: VIEW
-              Base<? extends Foo<? extends Map<String, String>>> target = source;
-            }
-            """))
+                static class Foo<T extends Map<@Nullable String, @Nullable String>> {}
+                static class Base<X> {}
+                static class Hidden extends Base<Foo<?>> {}
+                void supertype(Hidden source) {
+                  // BUG: Diagnostic matches: VIEW
+                  Base<? extends Foo<? extends Map<String, String>>> target = source;
+                }
+                """))
         .doTest();
   }
 
@@ -2500,13 +2499,13 @@ public class NoteTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            interface Pair<A, B extends @Nullable Object> {}
-            interface Box<X, T extends Pair<X, String>> {}
-            void numbered(Map<@Nullable String, Box<Integer, Pair<Integer, @Nullable String>>> source) {
-              // BUG: Diagnostic matches: NUMBERED
-              Map<String, ? extends Box<?, ?>> target = source;
-            }
-            """))
+                interface Pair<A, B extends @Nullable Object> {}
+                interface Box<X, T extends Pair<X, String>> {}
+                void numbered(Map<@Nullable String, Box<Integer, Pair<Integer, @Nullable String>>> source) {
+                  // BUG: Diagnostic matches: NUMBERED
+                  Map<String, ? extends Box<?, ?>> target = source;
+                }
+                """))
         .doTest();
   }
 
@@ -2519,23 +2518,23 @@ public class NoteTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            interface Pair<A, B> {}
-            interface Dup<X> extends Pair<X, X> {}
-            @NullUnmarked interface Legacy<T extends List<@Nullable String>> {}
-            void nestedFirst(Dup<Legacy<?>> x) {
-              // BUG: Diagnostic matches: NESTED_FIRST
-              Pair<? extends Legacy<? extends @Nullable List<String>>, ? extends Legacy<? extends Object>> y = x;
-            }
-            void boundFirst(Dup<Legacy<?>> x) {
-              // BUG: Diagnostic matches: BOUND_FIRST
-              Pair<? extends Legacy<? extends Object>, ? extends Legacy<? extends @Nullable List<String>>> y = x;
-            }
-            Pair<? extends Legacy<? extends @Nullable List<String>>, ? extends Legacy<? extends Object>>
-                returnNestedFirst(Dup<Legacy<?>> x) {
-              // BUG: Diagnostic matches: NESTED_FIRST
-              return x;
-            }
-            """))
+                interface Pair<A, B> {}
+                interface Dup<X> extends Pair<X, X> {}
+                @NullUnmarked interface Legacy<T extends List<@Nullable String>> {}
+                void nestedFirst(Dup<Legacy<?>> x) {
+                  // BUG: Diagnostic matches: NESTED_FIRST
+                  Pair<? extends Legacy<? extends @Nullable List<String>>, ? extends Legacy<? extends Object>> y = x;
+                }
+                void boundFirst(Dup<Legacy<?>> x) {
+                  // BUG: Diagnostic matches: BOUND_FIRST
+                  Pair<? extends Legacy<? extends Object>, ? extends Legacy<? extends @Nullable List<String>>> y = x;
+                }
+                Pair<? extends Legacy<? extends @Nullable List<String>>, ? extends Legacy<? extends Object>>
+                    returnNestedFirst(Dup<Legacy<?>> x) {
+                  // BUG: Diagnostic matches: NESTED_FIRST
+                  return x;
+                }
+                """))
         .doTest();
   }
 

@@ -375,7 +375,8 @@ public class JSpecifyJDKModelsTest extends NullAwayTestsBase {
                         s.hashCode();
                     });
                 }
-            }""")
+            }\
+            """)
         .doTest();
   }
 
@@ -403,7 +404,8 @@ public class JSpecifyJDKModelsTest extends NullAwayTestsBase {
                         .filter(Objects::nonNull)
                         .toList();
                 }
-            }""")
+            }\
+            """)
         .doTest();
   }
 

@@ -373,40 +373,40 @@ public class CaretTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-        @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE)
-        @interface Tainted {}
-        @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE)
-        @interface CanBeNull {}
-        static void takeCustom(Map<? extends Object, @CanBeNull String> m) {}
-        void customNullable(Map<?, @CanBeNull String> custom) {
-          // BUG: Diagnostic matches: CUSTOM_NULLABLE
-          takeCustom(custom);
-        }
-        static void take(Map<? extends Object, String> m) {}
-        static void takeArrays(Map<? extends Object, @Tainted String[]> m) {}
-        void tainted(Map<?, @Tainted String> tainted) {
-          // BUG: Diagnostic matches: TAINTED
-          take(tainted);
-        }
-        void taintedArrayElement(Map<?, @Tainted String[]> m) {
-          // BUG: Diagnostic matches: TAINTED_ARRAY_ELEMENT
-          takeArrays(m);
-        }
-        static void takeNullableValues(Map<? extends Object, @Nullable String> m) {}
-        void nullableWithAValue(Map<?, @p.Nullable("x") String> m) {
-          // BUG: Diagnostic matches: NULLABLE_WITH_A_VALUE
-          takeNullableValues(m);
-        }
-        void annotatedWildcard(Map<@Tainted ?, String> m) {
-          // BUG: Diagnostic matches: ANNOTATED_WILDCARD
-          take(m);
-        }
-        // BUG: Diagnostic contains: nullness annotations cannot be written directly on a wildcard
-        void nullableWildcard(Map<@Nullable ?, String> m) {
-          // BUG: Diagnostic matches: NULLABLE_WILDCARD
-          take(m);
-        }
-        """))
+                @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE)
+                @interface Tainted {}
+                @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE)
+                @interface CanBeNull {}
+                static void takeCustom(Map<? extends Object, @CanBeNull String> m) {}
+                void customNullable(Map<?, @CanBeNull String> custom) {
+                  // BUG: Diagnostic matches: CUSTOM_NULLABLE
+                  takeCustom(custom);
+                }
+                static void take(Map<? extends Object, String> m) {}
+                static void takeArrays(Map<? extends Object, @Tainted String[]> m) {}
+                void tainted(Map<?, @Tainted String> tainted) {
+                  // BUG: Diagnostic matches: TAINTED
+                  take(tainted);
+                }
+                void taintedArrayElement(Map<?, @Tainted String[]> m) {
+                  // BUG: Diagnostic matches: TAINTED_ARRAY_ELEMENT
+                  takeArrays(m);
+                }
+                static void takeNullableValues(Map<? extends Object, @Nullable String> m) {}
+                void nullableWithAValue(Map<?, @p.Nullable("x") String> m) {
+                  // BUG: Diagnostic matches: NULLABLE_WITH_A_VALUE
+                  takeNullableValues(m);
+                }
+                void annotatedWildcard(Map<@Tainted ?, String> m) {
+                  // BUG: Diagnostic matches: ANNOTATED_WILDCARD
+                  take(m);
+                }
+                // BUG: Diagnostic contains: nullness annotations cannot be written directly on a wildcard
+                void nullableWildcard(Map<@Nullable ?, String> m) {
+                  // BUG: Diagnostic matches: NULLABLE_WILDCARD
+                  take(m);
+                }
+                """))
         .addSourceLines(
             "p/Nullable.java",
             """
@@ -649,23 +649,23 @@ public class CaretTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-          static class Outer<X extends @Nullable Object> {
-            class Holder<T extends List<@NonNull X>> {}
-            void take(Holder<? extends List<@Nullable X>> target) {}
-            void bound(Holder<?> source) {
-              // BUG: Diagnostic matches: BOUND
-              take(source);
-            }
-            void direct(Map<@NonNull X, X> source) {
-              // BUG: Diagnostic matches: MAP
-              Map<@Nullable X, X> target = source;
-            }
-            void array(List<@NonNull X[]> source) {
-              // BUG: Diagnostic matches: ARRAY
-              List<@Nullable X[]> target = source;
-            }
-          }
-          """))
+                static class Outer<X extends @Nullable Object> {
+                  class Holder<T extends List<@NonNull X>> {}
+                  void take(Holder<? extends List<@Nullable X>> target) {}
+                  void bound(Holder<?> source) {
+                    // BUG: Diagnostic matches: BOUND
+                    take(source);
+                  }
+                  void direct(Map<@NonNull X, X> source) {
+                    // BUG: Diagnostic matches: MAP
+                    Map<@Nullable X, X> target = source;
+                  }
+                  void array(List<@NonNull X[]> source) {
+                    // BUG: Diagnostic matches: ARRAY
+                    List<@Nullable X[]> target = source;
+                  }
+                }
+                """))
         .doTest();
   }
 
@@ -694,26 +694,26 @@ public class CaretTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            interface Box<T extends @Nullable Object> {}
-            interface Pair<T, R extends @Nullable Object> {}
-            <T> Box<@Nullable T> box(T x) { throw new Error(); }
-            <T> Pair<T, @Nullable String> pair(T x) { throw new Error(); }
-            void superclass() {
-              var a = box(new Object() {});
-              // BUG: Diagnostic matches: OBJECT
-              Box<? extends Object> target = a;
-            }
-            void implemented() {
-              var a = box(new Runnable() { public void run() {} });
-              // BUG: Diagnostic matches: INTERFACE
-              Box<? extends Runnable> target = a;
-            }
-            void adjacent() {
-              var a = pair(new Runnable() { public void run() {} });
-              // BUG: Diagnostic matches: NEIGHBOR
-              Pair<?, String> target = a;
-            }
-            """))
+                interface Box<T extends @Nullable Object> {}
+                interface Pair<T, R extends @Nullable Object> {}
+                <T> Box<@Nullable T> box(T x) { throw new Error(); }
+                <T> Pair<T, @Nullable String> pair(T x) { throw new Error(); }
+                void superclass() {
+                  var a = box(new Object() {});
+                  // BUG: Diagnostic matches: OBJECT
+                  Box<? extends Object> target = a;
+                }
+                void implemented() {
+                  var a = box(new Runnable() { public void run() {} });
+                  // BUG: Diagnostic matches: INTERFACE
+                  Box<? extends Runnable> target = a;
+                }
+                void adjacent() {
+                  var a = pair(new Runnable() { public void run() {} });
+                  // BUG: Diagnostic matches: NEIGHBOR
+                  Pair<?, String> target = a;
+                }
+                """))
         .doTest();
   }
 

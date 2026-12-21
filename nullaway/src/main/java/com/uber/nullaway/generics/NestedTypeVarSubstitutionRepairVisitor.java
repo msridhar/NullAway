@@ -308,7 +308,7 @@ final class NestedTypeVarSubstitutionRepairVisitor
     Symbol.TypeVariableSymbol typeVarSymbol = (Symbol.TypeVariableSymbol) typeVar.tsym;
     return repairedSubstitutions.computeIfAbsent(
         typeVarSymbol,
-        (unused) -> {
+        unused -> {
           Type repairedSubstitution = callSiteType;
           if (!actualArgType.isRaw() && !callSiteType.isRaw()) {
             repairedSubstitution =

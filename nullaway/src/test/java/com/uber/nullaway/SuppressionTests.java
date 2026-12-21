@@ -358,34 +358,34 @@ public class SuppressionTests extends NullAwayTestsBase {
         .addSourceLines(
             "Test.java",
             """
-          import java.util.List;
-          import org.jspecify.annotations.NullMarked;
-          import org.jspecify.annotations.Nullable;
-          @NullMarked class Test {
-            @SuppressWarnings("NullAway.Init")
-            static class MissingInitialization {
-              Object value;
-              MissingInitialization() {}
-            }
-            @SuppressWarnings("NullAway.Init")
-            static class MissingField {
-              Object value;
-            }
-            static class EarlyRead {
-              Object value;
+            import java.util.List;
+            import org.jspecify.annotations.NullMarked;
+            import org.jspecify.annotations.Nullable;
+            @NullMarked class Test {
               @SuppressWarnings("NullAway.Init")
-              EarlyRead() {
-                value.toString();
-                value = new Object();
+              static class MissingInitialization {
+                Object value;
+                MissingInitialization() {}
+              }
+              @SuppressWarnings("NullAway.Init")
+              static class MissingField {
+                Object value;
+              }
+              static class EarlyRead {
+                Object value;
+                @SuppressWarnings("NullAway.Init")
+                EarlyRead() {
+                  value.toString();
+                  value = new Object();
+                }
+              }
+              @SuppressWarnings("NullAway.Init")
+              void mismatch(List<@Nullable String> value) {
+                // BUG: Diagnostic contains: incompatible nullability in type argument for E of List
+                List<String> assigned = value;
               }
             }
-            @SuppressWarnings("NullAway.Init")
-            void mismatch(List<@Nullable String> value) {
-              // BUG: Diagnostic contains: incompatible nullability in type argument for E of List
-              List<String> assigned = value;
-            }
-          }
-          """)
+            """)
         .doTest();
   }
 }

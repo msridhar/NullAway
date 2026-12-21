@@ -653,14 +653,13 @@ final class NullabilityMismatchMessage {
         var hidden = Objects.requireNonNull(listed.get(index).sourceHiddenBound());
         boolean repeated =
             explained.stream()
-                .anyMatch(
-                    previous ->
-                        note.equals(explanations.get(previous).note())
-                            && new BoundTypeComparison(null)
-                                .matches(
-                                    Objects.requireNonNull(listed.get(previous).sourceHiddenBound())
-                                        .bound(),
-                                    hidden.bound()));
+                .anyMatch(previous ->
+                    note.equals(explanations.get(previous).note())
+                        && new BoundTypeComparison(null)
+                            .matches(
+                                Objects.requireNonNull(listed.get(previous).sourceHiddenBound())
+                                    .bound(),
+                                hidden.bound()));
         if (repeated) {
           explanations.set(index, SourceBoundExplanation.NONE);
         } else {
@@ -1366,14 +1365,13 @@ final class NullabilityMismatchMessage {
             ? new BoundArguments(holder.type(), true).apply(declared)
             : declared;
     BoundTypeComparison comparison =
-        new BoundTypeComparison(
-            capture -> {
-              Type.TypeVar formal = recorded.formalOfCapture(capture);
-              if (formal == null) {
-                return capture.tsym;
-              }
-              return projection.symbols.getOrDefault(formal.tsym, formal.tsym);
-            });
+        new BoundTypeComparison(capture -> {
+          Type.TypeVar formal = recorded.formalOfCapture(capture);
+          if (formal == null) {
+            return capture.tsym;
+          }
+          return projection.symbols.getOrDefault(formal.tsym, formal.tsym);
+        });
     return comparison.matches(instantiated, compared) ? printableBound(declared) : null;
   }
 

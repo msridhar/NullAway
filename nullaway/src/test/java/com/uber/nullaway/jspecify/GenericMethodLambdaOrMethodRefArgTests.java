@@ -2895,7 +2895,8 @@ public class GenericMethodLambdaOrMethodRefArgTests extends NullAwayTestsBase {
                     //  Function<Object, @Nullable Object> via wildcard upper bound
                     Object x = invokeWithReturn(t -> null);
                 }
-            }""")
+            }\
+            """)
         .doTest();
   }
 
@@ -2930,7 +2931,8 @@ public class GenericMethodLambdaOrMethodRefArgTests extends NullAwayTestsBase {
                         s.hashCode();
                     });
                 }
-            }""")
+            }\
+            """)
         .doTest();
   }
 
@@ -2951,7 +2953,8 @@ public class GenericMethodLambdaOrMethodRefArgTests extends NullAwayTestsBase {
                 static void test() {
                     String x = invokeWithReturn(Test::m);
                 }
-            }""")
+            }\
+            """)
         .doTest();
   }
 
@@ -3094,7 +3097,8 @@ public class GenericMethodLambdaOrMethodRefArgTests extends NullAwayTestsBase {
                 }
                 interface E {
                 }
-            }""")
+            }\
+            """)
         .doTest();
   }
 

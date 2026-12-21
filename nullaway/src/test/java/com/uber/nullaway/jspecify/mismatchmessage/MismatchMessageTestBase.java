@@ -102,15 +102,15 @@ abstract class MismatchMessageTestBase extends NullAwayTestsBase {
    */
   static String nullMarkedClass(String members) {
     return """
-        import java.util.*;
-        import org.jspecify.annotations.NonNull;
-        import org.jspecify.annotations.NullMarked;
-        import org.jspecify.annotations.NullUnmarked;
-        import org.jspecify.annotations.Nullable;
-        @NullMarked
-        class Test {
-        %s}
-        """
+    import java.util.*;
+    import org.jspecify.annotations.NonNull;
+    import org.jspecify.annotations.NullMarked;
+    import org.jspecify.annotations.NullUnmarked;
+    import org.jspecify.annotations.Nullable;
+    @NullMarked
+    class Test {
+    %s}
+    """
         .formatted(members);
   }
 

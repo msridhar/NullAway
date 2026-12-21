@@ -153,9 +153,8 @@ public abstract class NullAwayTestsBase {
         .that(compilationSucceeded)
         .isTrue();
     return diagnosticCollector.getDiagnostics().stream()
-        .filter(
-            diagnostic ->
-                diagnostic.getSource() != null && diagnostic.getLineNumber() != Diagnostic.NOPOS)
+        .filter(diagnostic ->
+            diagnostic.getSource() != null && diagnostic.getLineNumber() != Diagnostic.NOPOS)
         .map(NullAwayTestsBase::render)
         .toList();
   }

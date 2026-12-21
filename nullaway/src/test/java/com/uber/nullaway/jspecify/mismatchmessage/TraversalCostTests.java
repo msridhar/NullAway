@@ -264,12 +264,12 @@ public class TraversalCostTests extends MismatchMessageTestBase {
         depth + 1,
         repeatedVariableBounds(depth, "@NonNull X")
             + """
-              interface Source<X extends @Nullable Object> { L%d<X, @Nullable String, ?> asL(); }
-              void test(Source<?> source) {
-                // BUG: Diagnostic matches: MESSAGE
-                L%d<?, String, ?> target = source.asL();
-              }
-              """
+            interface Source<X extends @Nullable Object> { L%d<X, @Nullable String, ?> asL(); }
+            void test(Source<?> source) {
+              // BUG: Diagnostic matches: MESSAGE
+              L%d<?, String, ?> target = source.asL();
+            }
+            """
                 .formatted(depth, depth));
   }
 
@@ -335,30 +335,30 @@ public class TraversalCostTests extends MismatchMessageTestBase {
     StringBuilder members =
         new StringBuilder(
             """
-              interface Pair<A, B> {}
-              interface Box<T> {}
-              interface L0<T extends @Nullable Object> {}
-              interface V0 extends L0<@Nullable String> {}
-              """);
+            interface Pair<A, B> {}
+            interface Box<T> {}
+            interface L0<T extends @Nullable Object> {}
+            interface V0 extends L0<@Nullable String> {}
+            """);
     for (int i = 1; i <= depth; i++) {
       String target = i == 1 ? "L0<? extends Object>" : "L" + (i - 1) + "<?>";
       members.append(
           """
-            interface L%d<T extends Pair<? extends %s, ? extends %s>> {}
-            interface P%d extends Pair<V%d, V%d> {}
-            interface V%d extends L%d<P%d> {}
-            """
+          interface L%d<T extends Pair<? extends %s, ? extends %s>> {}
+          interface P%d extends Pair<V%d, V%d> {}
+          interface V%d extends L%d<P%d> {}
+          """
               .formatted(i, target, target, i, i - 1, i - 1, i, i, i));
     }
     members.append(
         """
-          interface Written extends Box<V%d> {}
-          static void take(Box<? extends L%d<?>> b) {}
-          void test(Written source) {
-            // BUG: Diagnostic matches: MESSAGE
-            take(source);
-          }
-          """
+        interface Written extends Box<V%d> {}
+        static void take(Box<? extends L%d<?>> b) {}
+        void test(Written source) {
+          // BUG: Diagnostic matches: MESSAGE
+          take(source);
+        }
+        """
             .formatted(depth, depth));
     assertMismatchCount(1, members.toString());
   }

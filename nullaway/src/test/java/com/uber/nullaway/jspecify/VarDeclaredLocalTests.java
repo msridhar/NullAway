@@ -326,7 +326,8 @@ public class VarDeclaredLocalTests extends NullAwayTestsBase {
                   foo1.get().hashCode();
                 }
               }
-            }""")
+            }\
+            """)
         .doTest();
   }
 
@@ -356,7 +357,8 @@ public class VarDeclaredLocalTests extends NullAwayTestsBase {
                   s = null;
                 }
               }
-            }""")
+            }\
+            """)
         .doTest();
   }
 

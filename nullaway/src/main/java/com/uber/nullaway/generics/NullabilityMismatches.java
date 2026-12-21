@@ -644,15 +644,14 @@ final class NullabilityMismatches {
             : new ComparisonStep(
                 TypePath.Step.Kind.WILDCARD_LOWER_BOUND, -1, rhsWildcard, rhsBound);
     return begin(
-        new Scope(
-            recorder -> {
-              LowerBoundComparison outer = recorder.frame.lowerBound();
-              recorder.followComparisonStep(
-                  lhs,
-                  rhs,
-                  !recorder.frame.swapped(),
-                  outer != null ? outer : new LowerBoundComparison(lhsBound, rhsBound));
-            }));
+        new Scope(recorder -> {
+          LowerBoundComparison outer = recorder.frame.lowerBound();
+          recorder.followComparisonStep(
+              lhs,
+              rhs,
+              !recorder.frame.swapped(),
+              outer != null ? outer : new LowerBoundComparison(lhsBound, rhsBound));
+        }));
   }
 
   /**
@@ -735,10 +734,9 @@ final class NullabilityMismatches {
    */
   private Scope enter(@Nullable ComparisonStep lhs, @Nullable ComparisonStep rhs) {
     return begin(
-        new Scope(
-            recorder ->
-                recorder.followComparisonStep(
-                    lhs, rhs, recorder.frame.swapped(), recorder.frame.lowerBound())));
+        new Scope(recorder ->
+            recorder.followComparisonStep(
+                lhs, rhs, recorder.frame.swapped(), recorder.frame.lowerBound())));
   }
 
   /** Projects the visitor's steps into the written types in their enclosing lower-bound context. */

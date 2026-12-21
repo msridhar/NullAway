@@ -368,20 +368,20 @@ public class SharedComparisonTests extends MismatchMessageTestBase {
         Map.of(
             "SECOND",
                 """
-        incompatible nullability in nested wildcard upper bound for E of W: source has @Nullable String where target requires String
-            source: Box<Pair<W<? extends String>, W<? extends @Nullable String>>>
-                                                              ^^^^^^^^^^^^^^^^
-            target: Box<? extends Pair<? extends W<? extends String>, ? extends W<? extends String>>>
-                                                                                            ^^^^^^
-        """,
+                incompatible nullability in nested wildcard upper bound for E of W: source has @Nullable String where target requires String
+                    source: Box<Pair<W<? extends String>, W<? extends @Nullable String>>>
+                                                                      ^^^^^^^^^^^^^^^^
+                    target: Box<? extends Pair<? extends W<? extends String>, ? extends W<? extends String>>>
+                                                                                                    ^^^^^^
+                """,
             "FIRST",
                 """
-        incompatible nullability in nested wildcard upper bound for E of W: source has @Nullable String where target requires String
-            source: Box<Pair<W<? extends @Nullable String>, W<? extends String>>>
-                                         ^^^^^^^^^^^^^^^^
-            target: Box<? extends Pair<? extends W<? extends String>, ? extends W<? extends String>>>
-                                                             ^^^^^^
-        """),
+                incompatible nullability in nested wildcard upper bound for E of W: source has @Nullable String where target requires String
+                    source: Box<Pair<W<? extends @Nullable String>, W<? extends String>>>
+                                                 ^^^^^^^^^^^^^^^^
+                    target: Box<? extends Pair<? extends W<? extends String>, ? extends W<? extends String>>>
+                                                                     ^^^^^^
+                """),
         """
         interface Pair<A, B> {}
         interface Box<T> {}
@@ -409,10 +409,9 @@ public class SharedComparisonTests extends MismatchMessageTestBase {
               com.google.common.truth.Truth.assertThat(
                       diagnostic
                           .lines()
-                          .filter(
-                              line ->
-                                  line.contains(
-                                      "reason: the target's ? super bound List<?> must be a subtype of List<? extends Object>."))
+                          .filter(line ->
+                              line.contains(
+                                  "reason: the target's ? super bound List<?> must be a subtype of List<? extends Object>."))
                           .count())
                   .isEqualTo(2);
               return true;
@@ -421,14 +420,14 @@ public class SharedComparisonTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-        interface Pair<A, B> {}
-        interface Box<T> {}
-        static <X> void take(Box<? extends Pair<? extends X, ? extends X>> b) {}
-        void concrete(Box<Pair<List<List<? extends Object>>, List<List<? extends Object>>>> value) {
-          // BUG: Diagnostic matches: BOTH
-          Test.<List<? super List<?>>>take(value);
-        }
-        """))
+                interface Pair<A, B> {}
+                interface Box<T> {}
+                static <X> void take(Box<? extends Pair<? extends X, ? extends X>> b) {}
+                void concrete(Box<Pair<List<List<? extends Object>>, List<List<? extends Object>>>> value) {
+                  // BUG: Diagnostic matches: BOTH
+                  Test.<List<? super List<?>>>take(value);
+                }
+                """))
         .doTest();
   }
 
@@ -471,24 +470,24 @@ public class SharedComparisonTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            interface P<A extends @Nullable Object, B extends @Nullable Object> {}
-            void fresh(P<List<? extends List<List<@Nullable String>>>,
-                ? extends List<? extends List<List<@Nullable String>>>> s) {
-              // BUG: Diagnostic matches: FRESH
-              P<List<? extends List<List<String>>>, ? extends List<? extends List<List<String>>>> t = s;
-            }
-            void cached(P<List<@Nullable String>, P<List<? extends List<List<@Nullable String>>>,
-                ? extends List<? extends List<List<@Nullable String>>>>> s) {
-              // BUG: Diagnostic matches: CACHED
-              P<List<String>, P<List<? extends List<List<String>>>, ? extends List<? extends List<List<String>>>>> t = s;
-            }
-            interface Mark {}
-            interface I<X extends @Nullable Object, T extends List<X> & Mark> {}
-            void intersection(P<I<@Nullable String, ?>, ? extends I<@Nullable String, ?>> s) {
-              // BUG: Diagnostic matches: INTERSECTION
-              P<I<String, ?>, ? extends I<String, ?>> t = s;
-            }
-            """))
+                interface P<A extends @Nullable Object, B extends @Nullable Object> {}
+                void fresh(P<List<? extends List<List<@Nullable String>>>,
+                    ? extends List<? extends List<List<@Nullable String>>>> s) {
+                  // BUG: Diagnostic matches: FRESH
+                  P<List<? extends List<List<String>>>, ? extends List<? extends List<List<String>>>> t = s;
+                }
+                void cached(P<List<@Nullable String>, P<List<? extends List<List<@Nullable String>>>,
+                    ? extends List<? extends List<List<@Nullable String>>>>> s) {
+                  // BUG: Diagnostic matches: CACHED
+                  P<List<String>, P<List<? extends List<List<String>>>, ? extends List<? extends List<List<String>>>>> t = s;
+                }
+                interface Mark {}
+                interface I<X extends @Nullable Object, T extends List<X> & Mark> {}
+                void intersection(P<I<@Nullable String, ?>, ? extends I<@Nullable String, ?>> s) {
+                  // BUG: Diagnostic matches: INTERSECTION
+                  P<I<String, ?>, ? extends I<String, ?>> t = s;
+                }
+                """))
         .doTest();
   }
 
@@ -514,29 +513,29 @@ public class SharedComparisonTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            interface P<A extends @Nullable Object, B extends @Nullable Object> {}
-            interface A<X extends @Nullable Object, T extends P<A<X, ?>, String>> {}
-            void wildcardFirst(P<? extends A<@Nullable String, ?>, A<@Nullable String, ?>> s) {
-              // BUG: Diagnostic matches: FIRST
-              P<? extends A<String, ?>, A<String, ?>> t = s;
-            }
-            void wildcardLast(P<A<@Nullable String, ?>, ? extends A<@Nullable String, ?>> s) {
-              // BUG: Diagnostic matches: LAST
-              P<A<String, ?>, ? extends A<String, ?>> t = s;
-            }
-            void listFirst(List<P<? extends A<@Nullable String, ?>, A<@Nullable String, ?>>> s) {
-              // BUG: Diagnostic matches: LIST_FIRST
-              List<P<? extends A<String, ?>, A<String, ?>>> t = s;
-            }
-            void listLast(List<P<A<@Nullable String, ?>, ? extends A<@Nullable String, ?>>> s) {
-              // BUG: Diagnostic matches: LIST_LAST
-              List<P<A<String, ?>, ? extends A<String, ?>>> t = s;
-            }
-            void nestedPair(P<? extends A<@Nullable String, ?>, P<A<@Nullable String, ?>, String>> s) {
-              // BUG: Diagnostic matches: PAIR
-              P<? extends A<String, ?>, P<A<String, ?>, String>> t = s;
-            }
-            """))
+                interface P<A extends @Nullable Object, B extends @Nullable Object> {}
+                interface A<X extends @Nullable Object, T extends P<A<X, ?>, String>> {}
+                void wildcardFirst(P<? extends A<@Nullable String, ?>, A<@Nullable String, ?>> s) {
+                  // BUG: Diagnostic matches: FIRST
+                  P<? extends A<String, ?>, A<String, ?>> t = s;
+                }
+                void wildcardLast(P<A<@Nullable String, ?>, ? extends A<@Nullable String, ?>> s) {
+                  // BUG: Diagnostic matches: LAST
+                  P<A<String, ?>, ? extends A<String, ?>> t = s;
+                }
+                void listFirst(List<P<? extends A<@Nullable String, ?>, A<@Nullable String, ?>>> s) {
+                  // BUG: Diagnostic matches: LIST_FIRST
+                  List<P<? extends A<String, ?>, A<String, ?>>> t = s;
+                }
+                void listLast(List<P<A<@Nullable String, ?>, ? extends A<@Nullable String, ?>>> s) {
+                  // BUG: Diagnostic matches: LIST_LAST
+                  List<P<A<String, ?>, ? extends A<String, ?>>> t = s;
+                }
+                void nestedPair(P<? extends A<@Nullable String, ?>, P<A<@Nullable String, ?>, String>> s) {
+                  // BUG: Diagnostic matches: PAIR
+                  P<? extends A<String, ?>, P<A<String, ?>, String>> t = s;
+                }
+                """))
         .doTest();
   }
 
@@ -566,59 +565,59 @@ public class SharedComparisonTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) @interface Mark {}
-            interface Pair<A extends @Nullable Object, B extends @Nullable Object> {}
-            interface Box<X, Y, T extends Pair<X, Y>> {}
-            interface Dup<X> extends Pair<X, X> {}
-            interface Fixed extends Pair<List<@Nullable String>, List<@Nullable String>> {}
-            interface Wrap extends Pair<List<List<@Nullable String>>, List<List<@Nullable String>>> {}
-            interface Plain extends Pair<@Nullable String, @Nullable String> {}
-            interface Left extends Pair<List<@Nullable String>, List<String>> {}
-            interface Right extends Pair<List<String>, List<@Nullable String>> {}
-            void shared(Box<List<String>, List<String>, Dup<List<@Nullable String>>> s) {
-              // BUG: Diagnostic matches: SHARED
-              Box<List<String>, List<String>, ?> a = s;
-              // BUG: Diagnostic matches: SHARED
-              Box<List<String>, List<@Mark String>, ?> b = s;
-            }
-            void deepShared(Box<List<List<String>>, List<List<String>>, Dup<List<List<@Nullable String>>>> s) {
-              // BUG: Diagnostic matches: DEEP_SHARED
-              Box<List<List<String>>, List<List<String>>, ?> a = s;
-              // BUG: Diagnostic matches: DEEP_SHARED
-              Box<List<List<String>>, List<List<@Mark String>>, ?> b = s;
-            }
-            void independent(Box<List<String>, List<String>, Fixed> s) {
-              // BUG: Diagnostic matches: FIXED
-              Box<List<String>, List<String>, ?> a = s;
-              // BUG: Diagnostic matches: FIXED
-              Box<List<String>, List<@Mark String>, ?> b = s;
-            }
-            void wrapped(Box<List<List<String>>, List<List<String>>, Wrap> s) {
-              // BUG: Diagnostic matches: WRAP
-              Box<List<List<String>>, List<List<String>>, ?> a = s;
-            }
-            void plain(Box<String, String, Plain> s) {
-              // BUG: Diagnostic matches: PLAIN
-              Box<String, String, ?> a = s;
-            }
-            void left(Box<List<String>, List<String>, Left> s) {
-              // BUG: Diagnostic matches: LEFT
-              Box<List<String>, List<String>, ?> a = s;
-            }
-            void right(Box<List<String>, List<String>, Right> s) {
-              // BUG: Diagnostic matches: RIGHT
-              Box<List<String>, List<String>, ?> a = s;
-            }
-            interface Many<X, Y, T extends Pair<X, Y>, A extends @Nullable Object, B extends @Nullable Object,
-                C extends @Nullable Object, D extends @Nullable Object> {}
-            void atLimit(Many<List<String>, List<String>, Dup<List<@Nullable String>>,
-                @Nullable String, @Nullable String, @Nullable String, @Nullable Integer> s) {
-              // BUG: Diagnostic matches: FIVE
-              Many<List<String>, List<String>, ?, String, String, String, Integer> a = s;
-              // BUG: Diagnostic matches: FIVE
-              Many<List<String>, List<@Mark String>, ?, String, String, String, Integer> b = s;
-            }
-            """))
+                @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) @interface Mark {}
+                interface Pair<A extends @Nullable Object, B extends @Nullable Object> {}
+                interface Box<X, Y, T extends Pair<X, Y>> {}
+                interface Dup<X> extends Pair<X, X> {}
+                interface Fixed extends Pair<List<@Nullable String>, List<@Nullable String>> {}
+                interface Wrap extends Pair<List<List<@Nullable String>>, List<List<@Nullable String>>> {}
+                interface Plain extends Pair<@Nullable String, @Nullable String> {}
+                interface Left extends Pair<List<@Nullable String>, List<String>> {}
+                interface Right extends Pair<List<String>, List<@Nullable String>> {}
+                void shared(Box<List<String>, List<String>, Dup<List<@Nullable String>>> s) {
+                  // BUG: Diagnostic matches: SHARED
+                  Box<List<String>, List<String>, ?> a = s;
+                  // BUG: Diagnostic matches: SHARED
+                  Box<List<String>, List<@Mark String>, ?> b = s;
+                }
+                void deepShared(Box<List<List<String>>, List<List<String>>, Dup<List<List<@Nullable String>>>> s) {
+                  // BUG: Diagnostic matches: DEEP_SHARED
+                  Box<List<List<String>>, List<List<String>>, ?> a = s;
+                  // BUG: Diagnostic matches: DEEP_SHARED
+                  Box<List<List<String>>, List<List<@Mark String>>, ?> b = s;
+                }
+                void independent(Box<List<String>, List<String>, Fixed> s) {
+                  // BUG: Diagnostic matches: FIXED
+                  Box<List<String>, List<String>, ?> a = s;
+                  // BUG: Diagnostic matches: FIXED
+                  Box<List<String>, List<@Mark String>, ?> b = s;
+                }
+                void wrapped(Box<List<List<String>>, List<List<String>>, Wrap> s) {
+                  // BUG: Diagnostic matches: WRAP
+                  Box<List<List<String>>, List<List<String>>, ?> a = s;
+                }
+                void plain(Box<String, String, Plain> s) {
+                  // BUG: Diagnostic matches: PLAIN
+                  Box<String, String, ?> a = s;
+                }
+                void left(Box<List<String>, List<String>, Left> s) {
+                  // BUG: Diagnostic matches: LEFT
+                  Box<List<String>, List<String>, ?> a = s;
+                }
+                void right(Box<List<String>, List<String>, Right> s) {
+                  // BUG: Diagnostic matches: RIGHT
+                  Box<List<String>, List<String>, ?> a = s;
+                }
+                interface Many<X, Y, T extends Pair<X, Y>, A extends @Nullable Object, B extends @Nullable Object,
+                    C extends @Nullable Object, D extends @Nullable Object> {}
+                void atLimit(Many<List<String>, List<String>, Dup<List<@Nullable String>>,
+                    @Nullable String, @Nullable String, @Nullable String, @Nullable Integer> s) {
+                  // BUG: Diagnostic matches: FIVE
+                  Many<List<String>, List<String>, ?, String, String, String, Integer> a = s;
+                  // BUG: Diagnostic matches: FIVE
+                  Many<List<String>, List<@Mark String>, ?, String, String, String, Integer> b = s;
+                }
+                """))
         .doTest();
   }
 
@@ -681,42 +680,42 @@ public class SharedComparisonTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) @interface Mark {}
-            interface Pair<A, B> {}
-            interface Box<X extends @Nullable Object, Y extends @Nullable Object,
-                T extends Pair<List<X>, List<Y>>> {}
-            interface Shared<X extends @Nullable Object, T extends Pair<List<X>, List<X>>> {}
-            interface Lower<X extends @Nullable Object, Y extends @Nullable Object,
-                T extends Pair<List<? super X>, List<? super Y>>> {}
-            void lower(Lower<String, String, ?> s) {
-              // BUG: Diagnostic matches: LOWER
-              Lower<@Nullable String, @Nullable String, ?> t = s;
-            }
-            interface Args<X, Y, T extends Pair<X, Y>> {}
-            void substitutedLists(Args<List<@Nullable String>, List<@Nullable String>, ?> s) {
-              // BUG: Diagnostic matches: ARGUMENTS
-              Args<List<String>, List<String>, ?> t = s;
-            }
-            interface Cell<E extends @Nullable Object, F extends List<E>> {}
-            interface Nested<X extends @Nullable Object, Y extends @Nullable Object,
-                T extends Pair<Cell<X, ?>, Cell<Y, ?>>> {}
-            void nested(Nested<@Nullable String, @Nullable String, ?> s) {
-              // BUG: Diagnostic matches: NESTED
-              Nested<String, String, ?> t = s;
-            }
-            void separate(Box<@Nullable String, @Nullable String, ?> s) {
-              // BUG: Diagnostic matches: INDEPENDENT
-              Box<String, String, ?> t = s;
-            }
-            void unrelatedMarker(Box<@Nullable String, @Nullable String, ?> s) {
-              // BUG: Diagnostic matches: INDEPENDENT
-              Box<String, @Mark String, ?> t = s;
-            }
-            void shared(Shared<@Nullable String, ?> s) {
-              // BUG: Diagnostic matches: SHARED
-              Shared<String, ?> t = s;
-            }
-            """))
+                @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) @interface Mark {}
+                interface Pair<A, B> {}
+                interface Box<X extends @Nullable Object, Y extends @Nullable Object,
+                    T extends Pair<List<X>, List<Y>>> {}
+                interface Shared<X extends @Nullable Object, T extends Pair<List<X>, List<X>>> {}
+                interface Lower<X extends @Nullable Object, Y extends @Nullable Object,
+                    T extends Pair<List<? super X>, List<? super Y>>> {}
+                void lower(Lower<String, String, ?> s) {
+                  // BUG: Diagnostic matches: LOWER
+                  Lower<@Nullable String, @Nullable String, ?> t = s;
+                }
+                interface Args<X, Y, T extends Pair<X, Y>> {}
+                void substitutedLists(Args<List<@Nullable String>, List<@Nullable String>, ?> s) {
+                  // BUG: Diagnostic matches: ARGUMENTS
+                  Args<List<String>, List<String>, ?> t = s;
+                }
+                interface Cell<E extends @Nullable Object, F extends List<E>> {}
+                interface Nested<X extends @Nullable Object, Y extends @Nullable Object,
+                    T extends Pair<Cell<X, ?>, Cell<Y, ?>>> {}
+                void nested(Nested<@Nullable String, @Nullable String, ?> s) {
+                  // BUG: Diagnostic matches: NESTED
+                  Nested<String, String, ?> t = s;
+                }
+                void separate(Box<@Nullable String, @Nullable String, ?> s) {
+                  // BUG: Diagnostic matches: INDEPENDENT
+                  Box<String, String, ?> t = s;
+                }
+                void unrelatedMarker(Box<@Nullable String, @Nullable String, ?> s) {
+                  // BUG: Diagnostic matches: INDEPENDENT
+                  Box<String, @Mark String, ?> t = s;
+                }
+                void shared(Shared<@Nullable String, ?> s) {
+                  // BUG: Diagnostic matches: SHARED
+                  Shared<String, ?> t = s;
+                }
+                """))
         .doTest();
   }
 
@@ -759,29 +758,29 @@ public class SharedComparisonTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) @interface Mark {}
-            interface Pair<A, B> {}
-            interface Forwarded<X, T extends Pair<X, ? extends X>> {}
-            void forwarded(Forwarded<List<@Nullable String>, ?> s) {
-              // BUG: Diagnostic matches: FORWARDED
-              Forwarded<List<String>, ?> t = s;
-            }
-            interface Direct<X, T extends X> {}
-            void pair(Direct<Pair<List<@Nullable String>, List<@Nullable String>>, ?> s) {
-              // BUG: Diagnostic matches: DIRECT
-              Direct<Pair<List<String>, List<String>>, ?> t = s;
-              // BUG: Diagnostic matches: DIRECT
-              Direct<Pair<List<String>, List<@Mark String>>, ?> marked = s;
-            }
-            interface Cell<E extends @Nullable Object, F extends List<E>> {}
-            interface Args<X, Y, T extends Pair<X, Y>> {}
-            void cells(Args<Cell<@Nullable String, ?>, Cell<@Nullable String, ?>, ?> s) {
-              // BUG: Diagnostic matches: CELLS
-              Args<Cell<String, ?>, Cell<String, ?>, ?> t = s;
-              // BUG: Diagnostic matches: CELLS
-              Args<Cell<String, ?>, Cell<@Mark String, ?>, ?> marked = s;
-            }
-            """))
+                @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) @interface Mark {}
+                interface Pair<A, B> {}
+                interface Forwarded<X, T extends Pair<X, ? extends X>> {}
+                void forwarded(Forwarded<List<@Nullable String>, ?> s) {
+                  // BUG: Diagnostic matches: FORWARDED
+                  Forwarded<List<String>, ?> t = s;
+                }
+                interface Direct<X, T extends X> {}
+                void pair(Direct<Pair<List<@Nullable String>, List<@Nullable String>>, ?> s) {
+                  // BUG: Diagnostic matches: DIRECT
+                  Direct<Pair<List<String>, List<String>>, ?> t = s;
+                  // BUG: Diagnostic matches: DIRECT
+                  Direct<Pair<List<String>, List<@Mark String>>, ?> marked = s;
+                }
+                interface Cell<E extends @Nullable Object, F extends List<E>> {}
+                interface Args<X, Y, T extends Pair<X, Y>> {}
+                void cells(Args<Cell<@Nullable String, ?>, Cell<@Nullable String, ?>, ?> s) {
+                  // BUG: Diagnostic matches: CELLS
+                  Args<Cell<String, ?>, Cell<String, ?>, ?> t = s;
+                  // BUG: Diagnostic matches: CELLS
+                  Args<Cell<String, ?>, Cell<@Mark String, ?>, ?> marked = s;
+                }
+                """))
         .doTest();
   }
 
@@ -816,33 +815,33 @@ public class SharedComparisonTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) @interface Mark {}
-            interface Pair<A extends @Nullable Object, B extends @Nullable Object> {}
-            interface Dup<E extends @Nullable Object> extends Pair<E, E> {}
-            interface Direct<X, T extends X> {}
-            void leaf(Direct<Dup<@Nullable String>, ?> s) {
-              // BUG: Diagnostic matches: LEAF
-              Direct<? extends Pair<String, String>, ?> t = s;
-            }
-            void forwarded(Direct<Dup<List<@Nullable String>>, ?> s) {
-              // BUG: Diagnostic matches: DUP
-              Direct<? extends Pair<List<String>, List<String>>, ?> t = s;
-              // BUG: Diagnostic matches: DUP
-              Direct<? extends Pair<List<String>, List<@Mark String>>, ?> marked = s;
-            }
-            void nested(Direct<Dup<Dup<List<@Nullable String>>>, ?> s) {
-              // BUG: Diagnostic matches: DEEP
-              Direct<? extends Pair<? extends Pair<List<String>, List<String>>, ? extends Pair<List<String>, List<String>>>, ?> t = s;
-              // BUG: Diagnostic matches: DEEP
-              Direct<? extends Pair<? extends Pair<List<String>, List<String>>, ? extends Pair<List<String>, List<@Mark String>>>, ?> marked = s;
-            }
-            void independent(Direct<Pair<List<@Nullable String>, List<@Nullable String>>, ?> s) {
-              // BUG: Diagnostic matches: PAIR
-              Direct<? extends Pair<List<String>, List<String>>, ?> t = s;
-              // BUG: Diagnostic matches: PAIR
-              Direct<? extends Pair<List<String>, List<@Mark String>>, ?> marked = s;
-            }
-            """))
+                @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) @interface Mark {}
+                interface Pair<A extends @Nullable Object, B extends @Nullable Object> {}
+                interface Dup<E extends @Nullable Object> extends Pair<E, E> {}
+                interface Direct<X, T extends X> {}
+                void leaf(Direct<Dup<@Nullable String>, ?> s) {
+                  // BUG: Diagnostic matches: LEAF
+                  Direct<? extends Pair<String, String>, ?> t = s;
+                }
+                void forwarded(Direct<Dup<List<@Nullable String>>, ?> s) {
+                  // BUG: Diagnostic matches: DUP
+                  Direct<? extends Pair<List<String>, List<String>>, ?> t = s;
+                  // BUG: Diagnostic matches: DUP
+                  Direct<? extends Pair<List<String>, List<@Mark String>>, ?> marked = s;
+                }
+                void nested(Direct<Dup<Dup<List<@Nullable String>>>, ?> s) {
+                  // BUG: Diagnostic matches: DEEP
+                  Direct<? extends Pair<? extends Pair<List<String>, List<String>>, ? extends Pair<List<String>, List<String>>>, ?> t = s;
+                  // BUG: Diagnostic matches: DEEP
+                  Direct<? extends Pair<? extends Pair<List<String>, List<String>>, ? extends Pair<List<String>, List<@Mark String>>>, ?> marked = s;
+                }
+                void independent(Direct<Pair<List<@Nullable String>, List<@Nullable String>>, ?> s) {
+                  // BUG: Diagnostic matches: PAIR
+                  Direct<? extends Pair<List<String>, List<String>>, ?> t = s;
+                  // BUG: Diagnostic matches: PAIR
+                  Direct<? extends Pair<List<String>, List<@Mark String>>, ?> marked = s;
+                }
+                """))
         .doTest();
   }
 
@@ -866,15 +865,14 @@ public class SharedComparisonTests extends MismatchMessageTestBase {
                     cell + "type argument for E of Cell",
                     cell
                         + "type argument for F of Cell -> upper bound of wildcard -> type argument for E of List")
-                .and(
-                    message ->
-                        message.contains(
-                                "note: the marked ? in the source has implicit upper bound"
-                                    + " Pair<Cell<@Nullable String, ?>, Cell<@Nullable String, ?>>"
-                                    + " (from T of Cells).")
-                            && message.contains(
-                                "note: the marked ? in the target has implicit upper bound"
-                                    + " Pair<Cell<String, ?>, Cell<String, ?>> (from T of Nested).")))
+                .and(message ->
+                    message.contains(
+                            "note: the marked ? in the source has implicit upper bound"
+                                + " Pair<Cell<@Nullable String, ?>, Cell<@Nullable String, ?>>"
+                                + " (from T of Cells).")
+                        && message.contains(
+                            "note: the marked ? in the target has implicit upper bound"
+                                + " Pair<Cell<String, ?>, Cell<String, ?>> (from T of Nested).")))
         .expectErrorMessage(
             "NESTED",
             paths(visible + x, visible + y, visible + first, implicit + x, implicit + first))
@@ -884,51 +882,51 @@ public class SharedComparisonTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) @interface Mark {}
-            interface Pair<A, B> {}
-            interface Box<X extends @Nullable Object, Y extends @Nullable Object,
-                T extends Pair<List<X>, List<Y>>> {}
-            interface Sub<K extends @Nullable Object, T extends Pair<List<K>, List<K>>>
-                extends Box<K, K, T> {}
-            interface Separate<K extends @Nullable Object, V extends @Nullable Object,
-                T extends Pair<List<K>, List<V>>> extends Box<K, V, T> {}
-            interface Fixed<T extends Pair<List<@Nullable String>, List<@Nullable String>>>
-                extends Box<@Nullable String, @Nullable String, T> {}
-            interface Cell<E extends @Nullable Object, F extends List<E>> {}
-            interface Nested<X extends @Nullable Object, Y extends @Nullable Object,
-                T extends Pair<Cell<X, ?>, Cell<Y, ?>>> {}
-            interface Cells<K extends @Nullable Object, T extends Pair<Cell<K, ?>, Cell<K, ?>>>
-                extends Nested<K, K, T> {}
-            void cells(Cells<@Nullable String, ?> s) {
-              // BUG: Diagnostic matches: CELL
-              Nested<String, String, ?> t = s;
-            }
-            interface Direct<V, W extends V> {}
-            void nested(Direct<Sub<@Nullable String, ?>, ?> s) {
-              // BUG: Diagnostic matches: NESTED
-              Direct<? extends Box<String, String, ?>, ?> t = s;
-            }
-            void shared(Sub<@Nullable String, ?> s) {
-              // BUG: Diagnostic matches: SHARED
-              Box<String, String, ?> t = s;
-              // BUG: Diagnostic matches: SHARED
-              Box<String, @Mark String, ?> marked = s;
-            }
-            void separate(Separate<@Nullable String, @Nullable String, ?> s) {
-              // BUG: Diagnostic matches: SEPARATE
-              Box<String, String, ?> t = s;
-            }
-            interface Annotated<K, T extends Pair<List<@Nullable K>, List<@Nullable K>>>
-                extends Box<@Nullable K, @Nullable K, T> {}
-            void annotated(Annotated<String, ?> s) {
-              // BUG: Diagnostic matches: SEPARATE
-              Box<String, String, ?> t = s;
-            }
-            void fixed(Fixed<?> s) {
-              // BUG: Diagnostic matches: SEPARATE
-              Box<String, String, ?> t = s;
-            }
-            """))
+                @java.lang.annotation.Target(java.lang.annotation.ElementType.TYPE_USE) @interface Mark {}
+                interface Pair<A, B> {}
+                interface Box<X extends @Nullable Object, Y extends @Nullable Object,
+                    T extends Pair<List<X>, List<Y>>> {}
+                interface Sub<K extends @Nullable Object, T extends Pair<List<K>, List<K>>>
+                    extends Box<K, K, T> {}
+                interface Separate<K extends @Nullable Object, V extends @Nullable Object,
+                    T extends Pair<List<K>, List<V>>> extends Box<K, V, T> {}
+                interface Fixed<T extends Pair<List<@Nullable String>, List<@Nullable String>>>
+                    extends Box<@Nullable String, @Nullable String, T> {}
+                interface Cell<E extends @Nullable Object, F extends List<E>> {}
+                interface Nested<X extends @Nullable Object, Y extends @Nullable Object,
+                    T extends Pair<Cell<X, ?>, Cell<Y, ?>>> {}
+                interface Cells<K extends @Nullable Object, T extends Pair<Cell<K, ?>, Cell<K, ?>>>
+                    extends Nested<K, K, T> {}
+                void cells(Cells<@Nullable String, ?> s) {
+                  // BUG: Diagnostic matches: CELL
+                  Nested<String, String, ?> t = s;
+                }
+                interface Direct<V, W extends V> {}
+                void nested(Direct<Sub<@Nullable String, ?>, ?> s) {
+                  // BUG: Diagnostic matches: NESTED
+                  Direct<? extends Box<String, String, ?>, ?> t = s;
+                }
+                void shared(Sub<@Nullable String, ?> s) {
+                  // BUG: Diagnostic matches: SHARED
+                  Box<String, String, ?> t = s;
+                  // BUG: Diagnostic matches: SHARED
+                  Box<String, @Mark String, ?> marked = s;
+                }
+                void separate(Separate<@Nullable String, @Nullable String, ?> s) {
+                  // BUG: Diagnostic matches: SEPARATE
+                  Box<String, String, ?> t = s;
+                }
+                interface Annotated<K, T extends Pair<List<@Nullable K>, List<@Nullable K>>>
+                    extends Box<@Nullable K, @Nullable K, T> {}
+                void annotated(Annotated<String, ?> s) {
+                  // BUG: Diagnostic matches: SEPARATE
+                  Box<String, String, ?> t = s;
+                }
+                void fixed(Fixed<?> s) {
+                  // BUG: Diagnostic matches: SEPARATE
+                  Box<String, String, ?> t = s;
+                }
+                """))
         .doTest();
   }
 
@@ -947,27 +945,27 @@ public class SharedComparisonTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            interface Pair<A, B> {}
-            interface Box<X, Y, T extends Pair<X, Y>> {}
-            interface Sub<K extends @Nullable Object, T extends Pair<List<K>, List<K>>>
-                extends Box<List<K>, List<K>, T> {}
-            interface Separate<K extends @Nullable Object, V extends @Nullable Object,
-                T extends Pair<List<K>, List<V>>> extends Box<List<K>, List<V>, T> {}
-            interface Fixed<T extends Pair<List<@Nullable String>, List<@Nullable String>>>
-                extends Box<List<@Nullable String>, List<@Nullable String>, T> {}
-            void shared(Sub<@Nullable String, ?> s) {
-              // BUG: Diagnostic matches: SHARED
-              Box<List<String>, List<String>, ?> t = s;
-            }
-            void independent(Separate<@Nullable String, @Nullable String, ?> s) {
-              // BUG: Diagnostic matches: SEPARATE
-              Box<List<String>, List<String>, ?> t = s;
-            }
-            void fixed(Fixed<?> s) {
-              // BUG: Diagnostic matches: SEPARATE
-              Box<List<String>, List<String>, ?> t = s;
-            }
-            """))
+                interface Pair<A, B> {}
+                interface Box<X, Y, T extends Pair<X, Y>> {}
+                interface Sub<K extends @Nullable Object, T extends Pair<List<K>, List<K>>>
+                    extends Box<List<K>, List<K>, T> {}
+                interface Separate<K extends @Nullable Object, V extends @Nullable Object,
+                    T extends Pair<List<K>, List<V>>> extends Box<List<K>, List<V>, T> {}
+                interface Fixed<T extends Pair<List<@Nullable String>, List<@Nullable String>>>
+                    extends Box<List<@Nullable String>, List<@Nullable String>, T> {}
+                void shared(Sub<@Nullable String, ?> s) {
+                  // BUG: Diagnostic matches: SHARED
+                  Box<List<String>, List<String>, ?> t = s;
+                }
+                void independent(Separate<@Nullable String, @Nullable String, ?> s) {
+                  // BUG: Diagnostic matches: SEPARATE
+                  Box<List<String>, List<String>, ?> t = s;
+                }
+                void fixed(Fixed<?> s) {
+                  // BUG: Diagnostic matches: SEPARATE
+                  Box<List<String>, List<String>, ?> t = s;
+                }
+                """))
         .doTest();
   }
 
@@ -989,16 +987,16 @@ public class SharedComparisonTests extends MismatchMessageTestBase {
             "Test.java",
             nullMarkedClass(
                 """
-            interface Pair<A, B> {}
-            interface Box<X, Y, T extends Pair<X, Y>> {}
-            interface Cell<E extends @Nullable Object, F extends List<E>> {}
-            interface Cells<K extends @Nullable Object, T extends Pair<Cell<K, ?>, Cell<K, ?>>>
-                extends Box<Cell<K, ?>, Cell<K, ?>, T> {}
-            void shared(Cells<@Nullable String, ?> s) {
-              // BUG: Diagnostic matches: CELLS
-              Box<Cell<String, ?>, Cell<String, ?>, ?> t = s;
-            }
-            """))
+                interface Pair<A, B> {}
+                interface Box<X, Y, T extends Pair<X, Y>> {}
+                interface Cell<E extends @Nullable Object, F extends List<E>> {}
+                interface Cells<K extends @Nullable Object, T extends Pair<Cell<K, ?>, Cell<K, ?>>>
+                    extends Box<Cell<K, ?>, Cell<K, ?>, T> {}
+                void shared(Cells<@Nullable String, ?> s) {
+                  // BUG: Diagnostic matches: CELLS
+                  Box<Cell<String, ?>, Cell<String, ?>, ?> t = s;
+                }
+                """))
         .doTest();
   }
 }

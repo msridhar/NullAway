@@ -717,7 +717,8 @@ public class WildcardTests extends NullAwayTestsBase {
                 // BUG: Diagnostic contains: passing @Nullable parameter 'null'
                 f.set(null);
               }
-            }""")
+            }\
+            """)
         .doTest();
   }
 
@@ -750,7 +751,8 @@ public class WildcardTests extends NullAwayTestsBase {
                 // BUG: Diagnostic contains: dereferenced expression 'f.get()' is @Nullable
                 f.get().hashCode();
               }
-            }""")
+            }\
+            """)
         .doTest();
   }
 
@@ -1025,7 +1027,8 @@ public class WildcardTests extends NullAwayTestsBase {
                   f.get().hashCode();
                 }
               }
-            }""")
+            }\
+            """)
         .doTest();
   }
 
@@ -1096,7 +1099,8 @@ public class WildcardTests extends NullAwayTestsBase {
                 // BUG: Diagnostic contains: dereferenced expression 'x' is @Nullable
                 x.hashCode();
               }
-            }""")
+            }\
+            """)
         .doTest();
   }
 
@@ -1468,7 +1472,8 @@ public class WildcardTests extends NullAwayTestsBase {
                     list.stream().map(Test::mapToNull).forEach(Test::doNothing);
                     list.stream().map(Test::id).forEach(Test::callHashCode);
                 }
-            }""")
+            }\
+            """)
         .doTest();
   }
 
@@ -1504,7 +1509,8 @@ public class WildcardTests extends NullAwayTestsBase {
 
               // This works since ofNoWildcard does not use a lower-bounded wildcard in its parameter type
               static final Foo<@Nullable Void> FOO3 = Foo.ofNoWildcard(new Foo<@Nullable Void>()).or(new Foo<@Nullable Void>());
-            }""")
+            }\
+            """)
         .doTest();
   }
 
