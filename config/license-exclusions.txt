@@ -1,0 +1,45 @@
+# NullAway's reviewed header-audit scope.
+# ASF policy: https://www.apache.org/legal/src-headers.html#faq-exceptions
+# Project review: https://github.com/apache/nullaway/pull/2231#issuecomment-7446986155
+#
+# Patterns are Python fnmatch globs against full Git-relative paths. A glob *
+# also matches nested path segments. Exclusions follow file roles below, not
+# blanket code-directory or named Java-file exceptions. Code remains audited.
+
+# Legal texts are the notices themselves, not files needing an ASF header.
+LICENSE.txt
+NOTICE
+licenses/*
+
+# Documentation and Git metadata are outside the reviewed header-audit scope.
+# This includes agent instructions and CLAUDE.md aliases; preserve existing notices.
+*.[mM][dD]
+.gitignore
+**/.gitignore
+.gitattributes
+**/.gitattributes
+
+# Plain-text/data and JSON exclusions cover this list and renovate.json too.
+# JSON cannot carry a source-comment header; packaged licensing still applies.
+*.txt
+*.json
+
+# Verbatim upstream patches in all project subdirectories, including future ones.
+# fnmatch * matches / too; keep first-party shell/Java helpers in this tree audited.
+.github/third-party/*.patch
+
+# Binary wrapper with its own embedded license; see source provenance review.
+gradle/wrapper/gradle-wrapper.jar
+
+# NullAway-specific binary models: a text header would corrupt serialization.
+# Their provenance/redistribution review remains separate from header exemptions.
+nullaway/src/main/resources/jspecify-jdk.astubx
+jar-infer/android-jarinfer-models-sdk28/src/main/resources/jarinfer.astubx
+jar-infer/android-jarinfer-models-sdk29/src/main/resources/jarinfer.astubx
+jar-infer/android-jarinfer-models-sdk30/src/main/resources/jarinfer.astubx
+jar-infer/android-jarinfer-models-sdk31/src/main/resources/jarinfer.astubx
+
+# Binary test fixture and sample assets; do not introduce blanket JAR/Java skips.
+jar-infer/jar-infer-lib/src/test/resources/testKeyStore.jks
+sample-app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+sample-app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
