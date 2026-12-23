@@ -1,3 +1,20 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package com.uber.nullaway.generics;
 
 import static com.uber.nullaway.NullabilityUtil.castToNonNull;
@@ -380,12 +397,11 @@ public final class ConstraintSolverImpl implements ConstraintSolver {
     }
     /* ---------- work-list propagation of nullability ---------- */
     Deque<InferenceVariable> work = new ArrayDeque<>();
-    vars.forEach(
-        (inferenceVar, st) -> {
-          if (st.nullness != NullnessState.UNKNOWN) {
-            work.add(inferenceVar);
-          }
-        });
+    vars.forEach((inferenceVar, st) -> {
+      if (st.nullness != NullnessState.UNKNOWN) {
+        work.add(inferenceVar);
+      }
+    });
 
     while (!work.isEmpty()) {
       InferenceVariable inferenceVar = work.removeFirst();
@@ -417,16 +433,15 @@ public final class ConstraintSolverImpl implements ConstraintSolver {
 
     /* ---------- build final solution map ---------- */
     Map<InferenceVariable, InferredNullability> result = new LinkedHashMap<>();
-    vars.forEach(
-        (inferenceVar, st) -> {
-          // Note: if the nullness state is UNKNOWN, we infer NONNULL arbitrarily
-          // TODO does this matter?  should we use NULLABLE instead?
-          result.put(
-              inferenceVar,
-              st.nullness == NullnessState.NULLABLE
-                  ? InferredNullability.NULLABLE
-                  : InferredNullability.NONNULL);
-        });
+    vars.forEach((inferenceVar, st) -> {
+      // Note: if the nullness state is UNKNOWN, we infer NONNULL arbitrarily
+      // TODO does this matter?  should we use NULLABLE instead?
+      result.put(
+          inferenceVar,
+          st.nullness == NullnessState.NULLABLE
+              ? InferredNullability.NULLABLE
+              : InferredNullability.NONNULL);
+    });
     return result;
   }
 

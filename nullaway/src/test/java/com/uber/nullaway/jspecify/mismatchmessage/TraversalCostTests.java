@@ -1,3 +1,20 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package com.uber.nullaway.jspecify.mismatchmessage;
 
 import static com.google.common.truth.Truth.assertWithMessage;
@@ -247,12 +264,12 @@ public class TraversalCostTests extends MismatchMessageTestBase {
         depth + 1,
         repeatedVariableBounds(depth, "@NonNull X")
             + """
-              interface Source<X extends @Nullable Object> { L%d<X, @Nullable String, ?> asL(); }
-              void test(Source<?> source) {
-                // BUG: Diagnostic matches: MESSAGE
-                L%d<?, String, ?> target = source.asL();
-              }
-              """
+            interface Source<X extends @Nullable Object> { L%d<X, @Nullable String, ?> asL(); }
+            void test(Source<?> source) {
+              // BUG: Diagnostic matches: MESSAGE
+              L%d<?, String, ?> target = source.asL();
+            }
+            """
                 .formatted(depth, depth));
   }
 
@@ -318,30 +335,30 @@ public class TraversalCostTests extends MismatchMessageTestBase {
     StringBuilder members =
         new StringBuilder(
             """
-              interface Pair<A, B> {}
-              interface Box<T> {}
-              interface L0<T extends @Nullable Object> {}
-              interface V0 extends L0<@Nullable String> {}
-              """);
+            interface Pair<A, B> {}
+            interface Box<T> {}
+            interface L0<T extends @Nullable Object> {}
+            interface V0 extends L0<@Nullable String> {}
+            """);
     for (int i = 1; i <= depth; i++) {
       String target = i == 1 ? "L0<? extends Object>" : "L" + (i - 1) + "<?>";
       members.append(
           """
-            interface L%d<T extends Pair<? extends %s, ? extends %s>> {}
-            interface P%d extends Pair<V%d, V%d> {}
-            interface V%d extends L%d<P%d> {}
-            """
+          interface L%d<T extends Pair<? extends %s, ? extends %s>> {}
+          interface P%d extends Pair<V%d, V%d> {}
+          interface V%d extends L%d<P%d> {}
+          """
               .formatted(i, target, target, i, i - 1, i - 1, i, i, i));
     }
     members.append(
         """
-          interface Written extends Box<V%d> {}
-          static void take(Box<? extends L%d<?>> b) {}
-          void test(Written source) {
-            // BUG: Diagnostic matches: MESSAGE
-            take(source);
-          }
-          """
+        interface Written extends Box<V%d> {}
+        static void take(Box<? extends L%d<?>> b) {}
+        void test(Written source) {
+          // BUG: Diagnostic matches: MESSAGE
+          take(source);
+        }
+        """
             .formatted(depth, depth));
     assertMismatchCount(1, members.toString());
   }

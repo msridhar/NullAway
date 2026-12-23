@@ -27,7 +27,7 @@ dependencies {
 
   // Some source of nullability annotations; JSpecify recommended,
   // but others supported as well.
-  api "org.jspecify:jspecify:1.0.0"
+  api "org.jspecify:jspecify:1.0.1"
 
   errorprone "com.google.errorprone:error_prone_core:<Error Prone version>"
 }
@@ -138,9 +138,11 @@ For more details on NullAway's checks, error messages, and limitations, see [our
 
 For help with setup, configuration, and usage, see the [configuration guide](https://github.com/apache/nullaway/wiki/Configuration) or [join the NullAway Discord server](https://discord.gg/QH2F779) and ask us a question there. To report a bug or request a feature, [open an issue](https://github.com/apache/nullaway/issues/new/choose).
 
+To follow project discussions, subscribe to the `dev@nullaway.apache.org` mailing list by emailing [dev-subscribe@nullaway.apache.org](mailto:dev-subscribe@nullaway.apache.org?subject=subscribe) and replying to the confirmation email.  You can also [join the NullAway Discord server](https://discord.gg/QH2F779).
+
 ## Contributors
 
-We'd love for you to contribute to NullAway! Please refer to CONTRIBUTING.md for our [Contribution Guidelines](https://github.com/apache/nullaway/blob/master/CONTRIBUTING.md).
+We'd love for you to contribute to NullAway! Please refer to CONTRIBUTING.md for our [Contribution Guidelines](https://github.com/apache/nullaway/blob/master/CONTRIBUTING.md) and see the [ASF contributor agreements](https://www.apache.org/licenses/contributor-agreements.html).
 
 ## Incubation
 

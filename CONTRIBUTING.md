@@ -117,3 +117,19 @@ disclosures (taken from the [JabRef policy](https://github.com/JabRef/jabref/blo
 
 <!-- second example -->
 > I used ChatGPT to help me understand an error message and suggest debugging steps. I implemented the fix myself after verifying it.
+
+License checks
+---------------
+
+Follow the [ASF source-header policy](https://www.apache.org/legal/src-headers.html#headers)
+for new source code and preserve existing third-party notices.
+
+With Python 3, Git and Java 11 or newer available, add new files to Git and run:
+
+```bash
+python -B -m unittest discover -s scripts -p 'test_*license*.py'
+python scripts/check_licenses.py
+```
+
+Review any reported files in `build/license-check/rat-report.xml`.
+See `config/license-exclusions.txt` for the configured audit scope.

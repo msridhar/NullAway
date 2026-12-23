@@ -1,11 +1,12 @@
 /*
- * Copyright (C) 2018. Uber Technologies
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *    http://www.apache.org/licenses/LICENSE-2.0
+ *      https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -133,12 +134,11 @@ public class DefinitelyDerefedParams {
     Map<ISSABasicBlock, Set<Integer>> blockToDerefSetMap = new HashMap<>();
 
     // find which params are treated as being non-null inside each basic block
-    prunedCFG.forEach(
-        basicBlock -> {
-          Set<Integer> derefParamSet = new HashSet<>();
-          blockToDerefSetMap.put(basicBlock, derefParamSet);
-          checkForUseOfParams(derefParamSet, numParam, firstParamIndex, basicBlock);
-        });
+    prunedCFG.forEach(basicBlock -> {
+      Set<Integer> derefParamSet = new HashSet<>();
+      blockToDerefSetMap.put(basicBlock, derefParamSet);
+      checkForUseOfParams(derefParamSet, numParam, firstParamIndex, basicBlock);
+    });
 
     // For each param p, if no path exists from the entry block to the exit block which traverses
     // only basic blocks which do not require p being non-null (e.g. by dereferencing it), then

@@ -1,3 +1,20 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package com.uber.nullaway.jspecify;
 
 import com.google.errorprone.CompilationTestHelper;
@@ -700,7 +717,8 @@ public class WildcardTests extends NullAwayTestsBase {
                 // BUG: Diagnostic contains: passing @Nullable parameter 'null'
                 f.set(null);
               }
-            }""")
+            }\
+            """)
         .doTest();
   }
 
@@ -733,7 +751,8 @@ public class WildcardTests extends NullAwayTestsBase {
                 // BUG: Diagnostic contains: dereferenced expression 'f.get()' is @Nullable
                 f.get().hashCode();
               }
-            }""")
+            }\
+            """)
         .doTest();
   }
 
@@ -1008,7 +1027,8 @@ public class WildcardTests extends NullAwayTestsBase {
                   f.get().hashCode();
                 }
               }
-            }""")
+            }\
+            """)
         .doTest();
   }
 
@@ -1079,7 +1099,8 @@ public class WildcardTests extends NullAwayTestsBase {
                 // BUG: Diagnostic contains: dereferenced expression 'x' is @Nullable
                 x.hashCode();
               }
-            }""")
+            }\
+            """)
         .doTest();
   }
 
@@ -1451,7 +1472,8 @@ public class WildcardTests extends NullAwayTestsBase {
                     list.stream().map(Test::mapToNull).forEach(Test::doNothing);
                     list.stream().map(Test::id).forEach(Test::callHashCode);
                 }
-            }""")
+            }\
+            """)
         .doTest();
   }
 
@@ -1487,7 +1509,8 @@ public class WildcardTests extends NullAwayTestsBase {
 
               // This works since ofNoWildcard does not use a lower-bounded wildcard in its parameter type
               static final Foo<@Nullable Void> FOO3 = Foo.ofNoWildcard(new Foo<@Nullable Void>()).or(new Foo<@Nullable Void>());
-            }""")
+            }\
+            """)
         .doTest();
   }
 

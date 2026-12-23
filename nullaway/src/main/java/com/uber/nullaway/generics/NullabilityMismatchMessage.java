@@ -1,3 +1,20 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package com.uber.nullaway.generics;
 
 import com.google.common.annotations.VisibleForTesting;
@@ -636,14 +653,13 @@ final class NullabilityMismatchMessage {
         var hidden = Objects.requireNonNull(listed.get(index).sourceHiddenBound());
         boolean repeated =
             explained.stream()
-                .anyMatch(
-                    previous ->
-                        note.equals(explanations.get(previous).note())
-                            && new BoundTypeComparison(null)
-                                .matches(
-                                    Objects.requireNonNull(listed.get(previous).sourceHiddenBound())
-                                        .bound(),
-                                    hidden.bound()));
+                .anyMatch(previous ->
+                    note.equals(explanations.get(previous).note())
+                        && new BoundTypeComparison(null)
+                            .matches(
+                                Objects.requireNonNull(listed.get(previous).sourceHiddenBound())
+                                    .bound(),
+                                hidden.bound()));
         if (repeated) {
           explanations.set(index, SourceBoundExplanation.NONE);
         } else {
@@ -1349,14 +1365,13 @@ final class NullabilityMismatchMessage {
             ? new BoundArguments(holder.type(), true).apply(declared)
             : declared;
     BoundTypeComparison comparison =
-        new BoundTypeComparison(
-            capture -> {
-              Type.TypeVar formal = recorded.formalOfCapture(capture);
-              if (formal == null) {
-                return capture.tsym;
-              }
-              return projection.symbols.getOrDefault(formal.tsym, formal.tsym);
-            });
+        new BoundTypeComparison(capture -> {
+          Type.TypeVar formal = recorded.formalOfCapture(capture);
+          if (formal == null) {
+            return capture.tsym;
+          }
+          return projection.symbols.getOrDefault(formal.tsym, formal.tsym);
+        });
     return comparison.matches(instantiated, compared) ? printableBound(declared) : null;
   }
 

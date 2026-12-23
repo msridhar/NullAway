@@ -1,3 +1,20 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package com.uber.nullaway.generics;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -37,21 +54,21 @@ public class CheckIdenticalNullabilityVisitorTests {
     compile(
         boundDeclarations(12)
             + """
-        class Test {
-          void depthFour() {
-            // BUG: Diagnostic contains: depth4: first=34, repeat=1, fresh=34, afterInterrupt=34, accepted=true/true/true/true, interrupted=true
-            A4<?> depth4;
-          }
-          void depthEight() {
-            // BUG: Diagnostic contains: depth8: first=82, repeat=1, fresh=82, afterInterrupt=82, accepted=true/true/true/true, interrupted=true
-            A8<?> depth8;
-          }
-          void depthTwelve() {
-            // BUG: Diagnostic contains: depth12: first=130, repeat=1, fresh=130, afterInterrupt=130, accepted=true/true/true/true, interrupted=true
-            A12<?> depth12;
-          }
-        }
-        """);
+            class Test {
+              void depthFour() {
+                // BUG: Diagnostic contains: depth4: first=34, repeat=1, fresh=34, afterInterrupt=34, accepted=true/true/true/true, interrupted=true
+                A4<?> depth4;
+              }
+              void depthEight() {
+                // BUG: Diagnostic contains: depth8: first=82, repeat=1, fresh=82, afterInterrupt=82, accepted=true/true/true/true, interrupted=true
+                A8<?> depth8;
+              }
+              void depthTwelve() {
+                // BUG: Diagnostic contains: depth12: first=130, repeat=1, fresh=130, afterInterrupt=130, accepted=true/true/true/true, interrupted=true
+                A12<?> depth12;
+              }
+            }
+            """);
   }
 
   @Test(timeout = 30_000)
@@ -59,17 +76,17 @@ public class CheckIdenticalNullabilityVisitorTests {
     compile(
         boundDeclarations(4)
             + """
-        class Test {
-          void assertionFailureCase() {
-            // BUG: Diagnostic contains: assertionFailure: expected fixture assertion
-            Object assertionFailure;
-          }
-          void subsequentFixtureCase() {
-            // BUG: Diagnostic contains: depth4: first=34, repeat=1, fresh=34, afterInterrupt=34, accepted=true/true/true/true, interrupted=true
-            A4<?> depth4;
-          }
-        }
-        """);
+            class Test {
+              void assertionFailureCase() {
+                // BUG: Diagnostic contains: assertionFailure: expected fixture assertion
+                Object assertionFailure;
+              }
+              void subsequentFixtureCase() {
+                // BUG: Diagnostic contains: depth4: first=34, repeat=1, fresh=34, afterInterrupt=34, accepted=true/true/true/true, interrupted=true
+                A4<?> depth4;
+              }
+            }
+            """);
   }
 
   @Test(timeout = 30_000)
@@ -77,14 +94,14 @@ public class CheckIdenticalNullabilityVisitorTests {
     compile(
         boundDeclarations(8)
             + """
-        interface Pair<X, Y> {}
-        class Test {
-          void siblingArgumentsCase() {
-            // BUG: Diagnostic contains: siblings: comparisons=84, accepted=true
-            Pair<A8<?>, A8<?>> siblings;
-          }
-        }
-        """);
+            interface Pair<X, Y> {}
+            class Test {
+              void siblingArgumentsCase() {
+                // BUG: Diagnostic contains: siblings: comparisons=84, accepted=true
+                Pair<A8<?>, A8<?>> siblings;
+              }
+            }
+            """);
   }
 
   @Test(timeout = 30_000)

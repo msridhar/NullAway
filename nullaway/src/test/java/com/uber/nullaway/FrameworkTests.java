@@ -1,3 +1,20 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package com.uber.nullaway;
 
 import com.google.errorprone.CompilationTestHelper;
@@ -1513,30 +1530,30 @@ public class FrameworkTests extends NullAwayTestsBase {
    */
   private static String streamFilterThenMapLambda(String annotation, String expectation) {
     return """
-        package com.uber;
-        import java.util.function.Predicate;
-        import java.util.stream.Stream;
-        import javax.annotation.Nullable;
-        import org.jspecify.annotations.NullUnmarked;
-        class Test {
-          static class Foo {
-            @Nullable String bar;
-            @Nullable String getBar() { return bar; }
-          }
-          Stream<Integer> f(Stream<Foo> s) {
-            return s.filter(
-                    new Predicate<Foo>() {
-                      %s
-                      @Override
-                      public boolean test(Foo foo) {
-                        return foo.getBar() != null;
-                      }
-                    })
-                %s
-                .map(foo -> foo.getBar().length());
-          }
-        }
-        """
+    package com.uber;
+    import java.util.function.Predicate;
+    import java.util.stream.Stream;
+    import javax.annotation.Nullable;
+    import org.jspecify.annotations.NullUnmarked;
+    class Test {
+      static class Foo {
+        @Nullable String bar;
+        @Nullable String getBar() { return bar; }
+      }
+      Stream<Integer> f(Stream<Foo> s) {
+        return s.filter(
+                new Predicate<Foo>() {
+                  %s
+                  @Override
+                  public boolean test(Foo foo) {
+                    return foo.getBar() != null;
+                  }
+                })
+            %s
+            .map(foo -> foo.getBar().length());
+      }
+    }
+    """
         .formatted(annotation, expectation);
   }
 
@@ -1547,30 +1564,30 @@ public class FrameworkTests extends NullAwayTestsBase {
    */
   private static String rxFilterThenMap(String annotation, String mapCall) {
     return """
-        package com.uber;
-        import io.reactivex.Observable;
-        import io.reactivex.functions.Function;
-        import io.reactivex.functions.Predicate;
-        import javax.annotation.Nullable;
-        import org.jspecify.annotations.NullUnmarked;
-        class Test {
-          static class Foo {
-            @Nullable String bar;
-            @Nullable String getBar() { return bar; }
-          }
-          Observable<?> f(Observable<Foo> o) {
-            return o.filter(
-                    new Predicate<Foo>() {
-                      %s
-                      @Override
-                      public boolean test(Foo foo) throws Exception {
-                        return foo.getBar() != null;
-                      }
-                    })
-                %s;
-          }
-        }
-        """
+    package com.uber;
+    import io.reactivex.Observable;
+    import io.reactivex.functions.Function;
+    import io.reactivex.functions.Predicate;
+    import javax.annotation.Nullable;
+    import org.jspecify.annotations.NullUnmarked;
+    class Test {
+      static class Foo {
+        @Nullable String bar;
+        @Nullable String getBar() { return bar; }
+      }
+      Observable<?> f(Observable<Foo> o) {
+        return o.filter(
+                new Predicate<Foo>() {
+                  %s
+                  @Override
+                  public boolean test(Foo foo) throws Exception {
+                    return foo.getBar() != null;
+                  }
+                })
+            %s;
+      }
+    }
+    """
         .formatted(annotation, mapCall);
   }
 
@@ -1580,14 +1597,15 @@ public class FrameworkTests extends NullAwayTestsBase {
    */
   private static String rxMapAnonymousFunction(String expectation) {
     return """
-        .map(
-            new Function<Foo, Integer>() {
-              @Override
-              public Integer apply(Foo foo) throws Exception {
-                %s
-                return foo.getBar().length();
-              }
-            })"""
+    .map(
+        new Function<Foo, Integer>() {
+          @Override
+          public Integer apply(Foo foo) throws Exception {
+            %s
+            return foo.getBar().length();
+          }
+        })\
+    """
         .formatted(expectation);
   }
 
@@ -1686,7 +1704,8 @@ public class FrameworkTests extends NullAwayTestsBase {
                 "@NullUnmarked",
                 """
                 // BUG: Diagnostic contains: referenced method returns @Nullable
-                .map(Foo::getBar)"""))
+                .map(Foo::getBar)\
+                """))
         .doTest();
   }
 
@@ -2873,15 +2892,15 @@ public class FrameworkTests extends NullAwayTestsBase {
         .addSourceLines(
             "Test.java",
             """
-          package com.uber;
-          import java.util.Map;
-          class Test {
-            void testMapRemove(Map<String, Object> map) {
-              // BUG: Diagnostic contains: dereferenced expression 'map.remove("key")' is @Nullable
-              map.remove("key").toString();
+            package com.uber;
+            import java.util.Map;
+            class Test {
+              void testMapRemove(Map<String, Object> map) {
+                // BUG: Diagnostic contains: dereferenced expression 'map.remove("key")' is @Nullable
+                map.remove("key").toString();
+              }
             }
-          }
-          """)
+            """)
         .doTest();
   }
 

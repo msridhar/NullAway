@@ -1,23 +1,18 @@
 /*
- * Copyright (c) 2017 Uber Technologies, Inc.
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
  *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
+ *      https://www.apache.org/licenses/LICENSE-2.0
  *
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
- * THE SOFTWARE.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
 
 package com.uber.nullaway;
@@ -308,7 +303,7 @@ public class NullabilityUtil {
       if (elem.getSimpleName().contentEquals("value")) {
         @SuppressWarnings("unchecked")
         List<AnnotationValue> values = (List<AnnotationValue>) entry.getValue().getValue();
-        return values.stream().map((av) -> ((String) av.getValue())).collect(Collectors.toSet());
+        return values.stream().map(av -> ((String) av.getValue())).collect(Collectors.toSet());
       }
     }
     return null;
@@ -378,11 +373,10 @@ public class NullabilityUtil {
         Stream.concat(
                 varSymbol.type.getAnnotationMirrors().stream(),
                 symbol.getRawTypeAttributes().stream()
-                    .filter(
-                        t ->
-                            t.position.type.equals(TargetType.METHOD_FORMAL_PARAMETER)
-                                && t.position.parameter_index == paramInd
-                                && NullabilityUtil.isDirectTypeUseAnnotation(t, symbol)))
+                    .filter(t ->
+                        t.position.type.equals(TargetType.METHOD_FORMAL_PARAMETER)
+                            && t.position.parameter_index == paramInd
+                            && NullabilityUtil.isDirectTypeUseAnnotation(t, symbol)))
             .distinct();
     return Stream.concat(varSymbol.getAnnotationMirrors().stream(), typeUseAnnotations);
   }
@@ -413,16 +407,14 @@ public class NullabilityUtil {
         typeAnnotationOwner.getRawTypeAttributes().stream();
     if (symbol instanceof Symbol.MethodSymbol) {
       // for methods, we want annotations on the return type
-      return rawTypeAttributes.filter(
-          (t) ->
-              t.position.type.equals(TargetType.METHOD_RETURN)
-                  && (!onlyDirect || isDirectTypeUseAnnotation(t, symbol)));
+      return rawTypeAttributes.filter(t ->
+          t.position.type.equals(TargetType.METHOD_RETURN)
+              && (!onlyDirect || isDirectTypeUseAnnotation(t, symbol)));
     } else {
       // filter for annotations directly on the type
-      return rawTypeAttributes.filter(
-          t ->
-              targetTypeMatches(symbol, t.position)
-                  && (!onlyDirect || isDirectTypeUseAnnotation(t, symbol)));
+      return rawTypeAttributes.filter(t ->
+          targetTypeMatches(symbol, t.position)
+              && (!onlyDirect || isDirectTypeUseAnnotation(t, symbol)));
     }
   }
 
@@ -742,17 +734,16 @@ public class NullabilityUtil {
       BiPredicate<String, Config> typeUseCheck,
       BiPredicate<Symbol, Config> declarationCheck) {
     if (getTypeUseAnnotations(arraySymbol, /* onlyDirect= */ false)
-        .anyMatch(
-            t -> {
-              // the location list should be of length 1 and the entry tag should be ARRAY
-              com.sun.tools.javac.util.List<TypePathEntry> location = t.position.location;
-              TypePathEntry head = location.head;
-              boolean singleElementList = head != null && location.tail.isEmpty();
-              if (singleElementList && head.tag == TypeAnnotationPosition.TypePathEntryKind.ARRAY) {
-                return typeUseCheck.test(t.type.toString(), config);
-              }
-              return false;
-            })) {
+        .anyMatch(t -> {
+          // the location list should be of length 1 and the entry tag should be ARRAY
+          com.sun.tools.javac.util.List<TypePathEntry> location = t.position.location;
+          TypePathEntry head = location.head;
+          boolean singleElementList = head != null && location.tail.isEmpty();
+          if (singleElementList && head.tag == TypeAnnotationPosition.TypePathEntryKind.ARRAY) {
+            return typeUseCheck.test(t.type.toString(), config);
+          }
+          return false;
+        })) {
       return true;
     }
     // For varargs symbols we also check for declaration annotations on the parameter
