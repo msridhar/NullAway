@@ -5050,7 +5050,10 @@ public final class GenericsChecks {
   private static final Context.Key<Type> SYNTHETIC_NULLABLE_ANNOTATION = new Context.Key<>();
   private static final Context.Key<Type> SYNTHETIC_NONNULL_ANNOTATION = new Context.Key<>();
 
-  /** A synthetic nullness annotation that retains its provenance across compiler contexts. */
+  /**
+   * The type of a synthetic nullness annotation. {@link #isSyntheticNullnessAnnotation} recognizes
+   * the type by this class, whichever compiler context created it.
+   */
   private static final class SyntheticNullnessAnnotation extends Type.ErrorType {
     SyntheticNullnessAnnotation(Context context, String simpleName) {
       super(
